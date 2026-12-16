@@ -6,6 +6,7 @@ from datetime import datetime
 import qrcode
 import auditfeed
 import source, model, ledger, schedule, json, intelligence, settlement
+import drawlive
 from engine import iso
 from scanlogin import ScanLogin
 
@@ -554,6 +555,8 @@ class Accounts:
         private = self.book(name, market)
         u = self.users[name]
         data = regional.view(name)
+        data["duels"] = drawlive.compare(data, private)
+        data.pop("flashes", None)
         n = regional.d["upcoming"]
         data.update(
             me=dict(

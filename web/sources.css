@@ -176,3 +176,7 @@
 .maxBars>div{display:grid;align-items:center;grid-template-columns:74px 1fr 42px;gap:10px;margin:12px 0}
 .maxBars>div:nth-child(2) i{background:#5278b1}.maxBars>div:nth-child(3) i{background:#879d99}
 @media(max-width:460px){.maxStrip{gap:6px;font-size:13px}.maxSource{padding:13px}.maxStrip button{padding:3px 0}}
+.duel {margin:16px 0;padding:14px;border:1px solid #cde4df;border-radius:14px;background:#f6fbfa;overflow-wrap:anywhere}
+.duelSide {margin:12px 0;padding:12px 0 0;border-top:1px solid #d8e8e4;line-height:1.8}
+.duel .balls {margin:8px 0;flex-wrap:wrap}
+@media(max-width:520px){.duel{padding:10px}.duel .balls{gap:4px}.duel .ball{width:26px;height:26px;font-size:12px}}

@@ -178,9 +178,9 @@ function render() {
       s += '<div class="warn">第 ' + safe(d.issue.id) + ' 期将在 ' +
         safe(d.issue.saleStop.slice(11,19)) + ' 停售，届时锁定预判和购票记录。' +
         (d.records?.[d.issue.id]?.picks ? '系统预判已保存。' : '尚无已锁定的系统预判。') + '</div>';
-    else if (reg && d.salePhase === "locked")
+    else if (reg && d.salePhase === "locked" && !d.duels?.[d.issue?.id]?.flash)
       s += '<div class="warn">本期已停售，预判及购票记录已锁定，等待开奖核对。</div>';
-    if (!page) s += timePanel() + maxStrip() + screened(planPanel() + limitPanel(true),"预算与本月支出") + labLink();
+    if (!page) s += timePanel() + flashPanel() + maxStrip() + screened(planPanel() + limitPanel(true),"预算与本月支出") + labLink();
     if (d.error)
       s +=
         '<div class="warn">' +
@@ -205,7 +205,7 @@ function render() {
       sessionStorage.setItem("seen24" + reg, d.alerts[0].at);
     if (page === 7) s += labPage();
     else if (page === 4) s += screened(limitPanel(false) + book(),"私人账本");
-    else if (page === 6) s += screened(forecastPage(),"个人预判记录");
+    else if (page === 6) s += screened(duelHistory() + forecastPage(),"个人预判记录");
     else if (!d.rows.length && page !== 3)
       s += card(
         '<div class="center"><h2>正在等待首次同步</h2><p>需要联网读取历史、近期结果及日程。系统会自动重试，完成后此处会显示预判。</p>' +
@@ -224,7 +224,7 @@ function render() {
         records(true);
     else if (page === 1)
       s +=
-        (reg && !kind ? archivePanel() : "") +
+        flashPanel() + (reg && !kind ? archivePanel() : "") +
         records(false) +
         (kind ? liveSummary() : "");
     else if (page === 2) s += performancePanel() + compare() + backtable();
@@ -840,6 +840,7 @@ function detail(a, v) {
           .join(" · "),
       )
     : "";
+  if (r && a !== "back") s += duel(v);
   if (reg && r) s += originalOrder(r);
   if (a === "draw" && r) s += provenance(r);
   if (a === "live" && item) s += advancedDetail(item);

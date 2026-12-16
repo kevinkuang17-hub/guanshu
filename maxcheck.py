@@ -92,7 +92,7 @@ def compare(key, text, rows, today):
         raise ValueError("无重叠记录")
     latest = max(seen)
     return dict(latest=latest, compared=compared, matches=len(matched), payouts=paid,
-                conflicts=len(diffs), examples=sorted(diffs,key=lambda d:d["id"],reverse=True)[:10],
+                conflicts=len(diffs), conflictIds=[x["id"] for x in diffs], examples=sorted(diffs,key=lambda d:d["id"],reverse=True)[:10],
                 sample=[r["id"] for r in rows[-60:] if r["id"] in matched],
                 lag=sum(i > latest for i in lookup),
                 sha=hashlib.sha256(text.encode()).hexdigest())
@@ -107,7 +107,7 @@ def refresh(engine, key):
         signature = fingerprint(rows)
     now = source.now()
     limit = 1800 if not prior.get("ok") or prior.get("lag") else 21600
-    if prior.get("attempt") and prior.get("target") == signature:
+    if prior.get("attempt") and prior.get("target") == signature and ("conflictIds" in prior or not prior.get("ok")):
         if 0 <= (now-datetime.fromisoformat(prior["attempt"])).total_seconds() < limit:
             return
     url = source.ROOT + FEEDS[key][1]

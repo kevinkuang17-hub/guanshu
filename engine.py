@@ -4,6 +4,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 import auditfeed, ledger, maxcheck
+import drawlive
 import model, source, schedule, intelligence, rolling, settlement
 
 
@@ -467,6 +468,7 @@ class Engine:
                 reference=d.get("reference", {}),
                 notices=d.get("notices", {}),
                 calibration=rolling.calibrated(pf["records"]),
+                flashes=self.d.get("flashes", {}), watch=self.d.get("watch", {}),
                 maxChecks=maxcheck.summary(self.d),
                 maxLive=maxcheck.live(pf["records"]),
                 health=d.get("health", []),

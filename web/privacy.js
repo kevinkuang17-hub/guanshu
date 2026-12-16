@@ -68,7 +68,7 @@ function initScreen(){
 }
 function rights() {
   return (
-    '<footer class="rights"><div>© 2026 观数 GUANSHU MAX V3.0.0　·　软件版权归相应权利人所有</div><div>仅限成年人个人研究　·　历史数据无法保证未来命中</div><div>数据 © marksixdata、XINAO（CC BY 4.0）及各自权利人</div>' +
+    '<footer class="rights"><div>© 2026 观数 GUANSHU MAX V3.1.0　·　软件版权归相应权利人所有</div><div>仅限成年人个人研究　·　历史数据无法保证未来命中</div><div>数据 © marksixdata、XINAO（CC BY 4.0）及各自权利人</div>' +
     btn("隐私与数据", "privacy", "link") +
     (d ? btn("来源与授权", "about", "link") : "") +
     "</footer>"
@@ -138,7 +138,7 @@ function screened(content,title){
     '<div class="personalView">'+content+'</div>';
 }
 function protectDialog(){
-  if(!timedPrivacy() || ![0,4,5,6].includes(page) || modal.querySelector("#cameraBox,.scanReview"))return;
+  if(!timedPrivacy() || ![0,1,4,5,6].includes(page) || modal.querySelector("#cameraBox,.scanReview"))return;
   modal.classList.add("timedDialog");
   modal.insertAdjacentHTML("beforeend",'<div class="peekCurtain"><h2>内容已遮挡</h2><p>继续查看时，系统截图仍可保存画面。</p><button type="button" class="btn wide">继续查看 15 秒</button><button type="button" class="outline wide" data-act="close">关闭</button></div><div id="peekTime"></div>');
   modal.querySelector(".peekCurtain .btn").onclick=beginPeek;
