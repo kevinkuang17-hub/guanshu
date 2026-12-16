@@ -1,10 +1,10 @@
 # 观数 V2.8.2
 
-私有部署版，适用于香港 Linux 服务器。香港和澳门的研究、历史记录及个人账本分别保存。历史表现不能保证未来命中。澳门数据来自第三方，缺少已核实的官方销售日程。
+个人部署版，适用于香港 Linux 服务器。香港和澳门的研究、历史记录及个人账本分别保存。历史表现不能保证未来命中。澳门数据来自第三方，缺少已核实的官方销售日程。
 
 ## 从 GitHub 部署
 
-使用安装了 Git、Docker Compose v2、flock 和 GitHub CLI 的服务器。使用有仓库读取权限的账号登录 GitHub CLI，或使用该仓库的只读部署密钥。不要将 GitHub 凭证拼接到链接中。
+使用安装了 Git、Docker Compose v2 和 flock 的服务器。仓库公开，可直接克隆，无需 GitHub 登录。Cloudflare 连接器令牌只保存在服务器本地。
 
 首次安装前在 Cloudflare Tunnel 添加公开应用路由，主机名为 guanshu.aikstar.com，服务为 http://app:8765，启用 HTTPS 并绕过缓存。此方式不占用宿主机 80 和 443 端口。仓库不含离线镜像，首次构建需要联网。
 
@@ -13,8 +13,6 @@
 ```bash
 set -e
 docker compose version
-gh auth status || gh auth login --hostname github.com --git-protocol https --web
-gh auth setup-git
 test ! -e /opt/guanshu
 git clone --depth 1 https://github.com/kevinkuang17-hub/guanshu.git /opt/guanshu
 cd /opt/guanshu
