@@ -12,7 +12,7 @@ function mark() {
 }
 function rights() {
   return (
-    '<footer class="rights"><div>© 2026 观数 GUANSHU V2.8.2　·　软件版权归相应权利人所有</div><div>仅限成年人个人研究　·　历史数据无法保证未来命中</div><div>数据 © marksixdata、XINAO（CC BY 4.0）及各自权利人</div>' +
+    '<footer class="rights"><div>© 2026 观数 GUANSHU V2.8.3　·　软件版权归相应权利人所有</div><div>仅限成年人个人研究　·　历史数据无法保证未来命中</div><div>数据 © marksixdata、XINAO（CC BY 4.0）及各自权利人</div>' +
     btn("隐私与数据", "privacy", "link") +
     (d ? btn("来源与授权", "about", "link") : "") +
     "</footer>"

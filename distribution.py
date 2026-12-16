@@ -152,3 +152,28 @@ if __name__ == "__main__":
         tmp.write_bytes(raw)
         os.replace(tmp, a.path)
         print("已签名并验证", a.path)
+
+
+def install_png(origin):
+    """Render a one-bit PNG with a four-module quiet zone. No image library needed."""
+    import struct
+    import zlib
+
+    code = qrcode.QRCode(border=4, error_correction=qrcode.constants.ERROR_CORRECT_Q)
+    code.add_data(check_origin(origin) + "/install")
+    grid = code.get_matrix()
+    scale = 24
+    side = len(grid) * scale
+    pixels = b"".join(
+        (b"\x00" + b"".join((b"\x00" if black else b"\xff") * (scale // 8)
+                            for black in line)) * scale
+        for line in grid
+    )
+
+    def chunk(kind, data):
+        return (struct.pack(">I", len(data)) + kind + data
+                + struct.pack(">I", zlib.crc32(kind + data)))
+
+    return (b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", side, side, 1, 0, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(pixels, 9)) + chunk(b"IEND", b""))

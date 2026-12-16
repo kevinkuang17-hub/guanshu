@@ -1,6 +1,16 @@
-# 观数 V2.8.2
+# 观数 V2.8.3
 
 个人部署版，适用于香港 Linux 服务器。香港和澳门的研究、历史记录及个人账本分别保存。历史表现不能保证未来命中。澳门数据来自第三方，缺少已核实的官方销售日程。
+
+## 已使用 Nginx 18765 的服务器升级
+
+在已部署的服务器上执行以下命令。保留原数据卷、证书和反代配置，只重建应用。
+
+```bash
+cd /opt/guanshu && git pull --ff-only && docker compose -f compose.yaml -f compose.origin.yaml up -d --build --no-deps --wait --wait-timeout 120 app
+```
+
+打开[手机安装中心](https://guanshu.aikstar.com/install)或用系统相机扫描[观数安装码](docs/install.png)。此码指向 guanshu.aikstar.com，其他域名请使用自己网站的 /install 页面生成的二维码。iPhone 请用 Safari 分享到主屏幕，安卓请用 Chrome 菜单安装或添加到主屏幕。
 
 ## 从 GitHub 部署
 

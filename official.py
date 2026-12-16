@@ -17,7 +17,7 @@ DOCUMENTS = {
 
 
 def read(url):
-    req = Request(url, headers={"User-Agent": "GuanShu-Private/2.8.2"})
+    req = Request(url, headers={"User-Agent": "GuanShu-Private/2.8.3"})
     with build_opener(source.FixedOrigin()).open(req, timeout=12) as resp:
         data = resp.read(2000001)
     if len(data) > 2000000:

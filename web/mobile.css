@@ -66,7 +66,7 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 body {
-  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+  padding: 0 env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 dialog {
@@ -537,3 +537,23 @@ select {
   .accountList td:first-child { font-weight:650 }
   .accountList td:last-child { padding-top:8px }
 }
+
+/* Keep the entire account toolbar and navigation in the document flow. */
+#root > header {
+  position: sticky;
+  top: 0;
+  z-index: 9;
+  padding-top: env(safe-area-inset-top, 0px);
+  box-shadow: 0 3px 12px #123b340c;
+}
+html { scroll-padding-top: calc(86px + env(safe-area-inset-top, 0px)); }
+@media(max-width:1010px) {
+  html { scroll-padding-top: calc(164px + env(safe-area-inset-top, 0px)); }
+}
+@media(max-width:760px) and (max-height:500px) {
+  #root > header .nav {
+    display:flex; flex-wrap:nowrap; overflow-x:auto; justify-content:flex-start;
+    scrollbar-width:none; height:38px;
+  }
+}
+@media print { #root > header {position:static} }

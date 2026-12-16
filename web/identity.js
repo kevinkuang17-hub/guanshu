@@ -314,7 +314,7 @@ function security() {
     (snapshot
       ? ""
       : card(
-          '<h2>手机安装</h2><p class="pad muted">在手机上打开安装中心或扫描对应平台二维码。设备需要独立登录。</p><a class="outline pad installLink" href="/install">打开安装中心 ↗</a>',
+          '<h2>手机安装</h2><p class="pad muted">电脑上打开安装中心可放大通用二维码。手机直接打开即可查看安装步骤。</p><a class="outline pad installLink" href="/install">打开安装中心 ↗</a>',
         )) +
     card(
       row("<h2>我的登录会话</h2>", btn("更新列表", "sessions", "outline")) +

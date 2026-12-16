@@ -1,7 +1,7 @@
 import official
 import gzip, base64
 import sys, os, threading, webbrowser, secrets, json
-from distribution import check_origin, verify, qr_bytes
+from distribution import check_origin, verify, qr_bytes, install_png
 from waitress import serve
 from subprocess import TimeoutExpired
 from http import HTTPStatus
@@ -103,6 +103,7 @@ class Application:
                     for k in ("ios", "android")
                 }
             )
+            self.files["/install.png"] = (install_png(self.origin), "image/png")
             self.files["/install.svg"] = (
                 qr_bytes(self.origin + "/install"),
                 "image/svg+xml",
@@ -124,18 +125,13 @@ class Application:
 
     def install(self):
         page = (self.web / "install.html").read_text("utf-8")
-        info = "<small>暂未启用签名描述文件，请使用上面的 Safari 方式。</small>"
+        info = "<small>本站未启用描述文件，可通过 Safari 添加。</small>"
         if self.signed:
             info = '<a class="primary" href="/guanshu.mobileconfig">下载签名描述文件</a><p>仅添加可移除的网页图标。下载后请在 8 分钟内打开「设置 → 已下载描述文件」，核对签名者和网址并手动确认安装。若显示未验证，请取消。</p>'
         if not self.remote:
-            page = page.replace("把观数添加到主屏幕", "本机模式").replace(
-                "二维码只含本站安装地址。",
-                "本机地址不能供其他设备扫码，请先部署 HTTPS 服务。",
-            )
-            page = page.replace(
-                "</style>", "article img{display:none!important}</style>"
-            )
-        return page.replace("<!--PROFILE-->", info)
+            page = page.replace('class="installer"', 'class="installer local"')
+            page = page.replace(' src="/install.png"', '')
+        return page.replace("<!--PROFILE-->", info).replace("INSTALL_URL", self.origin + "/install")
 
     def __call__(self, env, start):
         nonce = secrets.token_urlsafe(24)
