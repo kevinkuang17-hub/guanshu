@@ -84,10 +84,37 @@ def assessments(data):
     replay = {str(w):accuracy(raw["trials"][-int(w):],held) for w in raw.get("reports",{})}
     # Re-score against the current archive. Never fill in missing pre-draw picks.
     from model import score
+    from intelligence import JOINT_VERSION
     live = []
     for row in data["rows"]:
         r = data["records"].get(row["id"],{})
         nums = (r.get("pro") or {}).get("numbers")
         if r.get("status")=="done" and nums and r.get("targetDay",r.get("actualDay"))==row["day"]:
             live.append(dict(id=row["id"],**score(nums,row)))
-    return dict(replay=replay, live=accuracy(live[-300:],held))
+            candidate = r["pro"].get("challenger") or {}
+            if candidate.get("version")==JOINT_VERSION:
+                result = score(candidate["numbers"],row)
+                live[-1].update(joint=result["n"],jointSpecial=result["special"])
+    baseline = {str(w):paired(raw["trials"][-int(w):],held) for w in raw.get("reports",{})}
+    return dict(replay=replay, live=accuracy(live[-300:],held), comparison=baseline,
+                prospective=paired(live[-300:],held))
+
+
+def paired(items, held):
+    """Exact two-sided McNemar test on discordant one-or-more hit outcomes."""
+    from math import comb
+    good = [r for r in items if r["id"] not in held and "joint" in r]
+    n = len(good)
+    if not n:
+        return dict(size=0)
+    won = sum(r["joint"]>0 and r["n"]==0 for r in good)
+    lost = sum(r["joint"]==0 and r["n"]>0 for r in good)
+    m = won + lost
+    p = min(1, 2*sum(comb(m,i) for i in range(min(won,lost)+1))/(2**m))
+    def stats(k):
+        return dict(one=sum(r[k]>0 for r in good),three=sum(r[k]>=3 for r in good),
+                    total=sum(r[k] for r in good),
+                    special=sum(r["special" if k=="n" else "jointSpecial"] for r in good))
+    return dict(size=n,first=good[0]["id"],last=good[-1]["id"],won=won,lost=lost,
+                current=stats("n"),candidate=stats("joint"),
+                delta=round(100*(won-lost)/n,2),p=round(p,5))

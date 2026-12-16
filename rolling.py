@@ -65,6 +65,7 @@ def _replay(data, exclude):
         for w, sim in sims.items()
         for k in intelligence.MODES
     }
+    joint = intelligence.joint_sums(sims)
     trials = []
     for i in range(size):
         # Never include the 60 held-out outcomes or target outcome in the selection score.
@@ -75,6 +76,8 @@ def _replay(data, exclude):
         predicted = record["picks"][k]
         baseline = record["picks"]["random"]
         score = record["scores"][k]
+        alt = intelligence.ranking(joint,i)[0]
+        alternate = sims[alt["window"]][i+offset]["scores"][alt["mode"]]
         trials.append(
             dict(
                 id=record["id"],
@@ -83,6 +86,7 @@ def _replay(data, exclude):
                 window=w,
                 mode=k,
                 n=score["n"],
+                joint=alternate["n"],jointSpecial=alternate["special"],
                 special=score["special"],
                 base=record["scores"]["random"]["n"],
                 strategy=k + str(w),

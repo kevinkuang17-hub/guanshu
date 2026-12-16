@@ -44,6 +44,7 @@ def _analyse(series, exclude):
         for k in MODES
     }
     board = ranking(totals, 0)
+    joint = ranking(joint_sums(runs), 0)[0]
     top = board[0]
     mode = top["mode"]
     validation = []
@@ -86,7 +87,7 @@ def _analyse(series, exclude):
     ).hexdigest()
     return dict(
         ready=True,
-        board=board,
+        board=board, joint=joint,
         checks=validation,
         summary=dict(
             version=VERSION,
@@ -115,9 +116,13 @@ def prediction(rows, upcoming, config):
     s = report["summary"]
     c = dict(mode=s["mode"], window=s["window"], exclude=s["excluded"])
     nxt = model.run(rows, upcoming, c, limit=1)["next"]
+    joint = report["joint"]
+    alt = model.run(rows,upcoming,dict(c,window=joint["window"]),limit=1)["next"]
     return dict(
         s,
         numbers=nxt["picks"][s["mode"]],
+        challenger=dict(version=JOINT_VERSION, mode=joint["mode"], window=joint["window"],
+                        numbers=alt["picks"][joint["mode"]]),
         control=nxt["picks"]["random"],
         rank=nxt["rank"],
         specialRank=nxt["specialRank"],
@@ -155,3 +160,15 @@ def ranking(totals, start):
             )
     board.sort(key=lambda c: (-c["median"], -c["total"]))
     return board
+
+
+JOINT_VERSION = "joint-120-v1"
+
+
+def joint_sums(runs):
+    """Reward the first main hit once more, keeping the same held-out selection window."""
+    def value(score):
+        n = score["n"]
+        return n + int(n>0)
+    return {(w,k):list(accumulate((value(x["scores"][k]) for x in run),initial=0))
+            for w,run in runs.items() for k in MODES}

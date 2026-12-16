@@ -208,3 +208,8 @@
 .accuracyLine.baseline i{background:#708599}
 .accuracyLine b{text-align:right;font-variant-numeric:tabular-nums}
 .accuracy summary{cursor:pointer;color:#086556}
+.jointCard{margin:16px 0}
+.jointCard>.row{flex-wrap:wrap;gap:8px}
+.jointRow{display:grid;grid-template-columns:1.12fr 1fr 1fr;align-items:center;text-align:right;gap:6px;font-size:14px;font-variant-numeric:tabular-nums;line-height:1.65;border-bottom:1px solid #e1ebe8;padding:10px 0}
+.jointRow>:first-child{text-align:left}.jointRow b{color:#075e51}.jointCard summary{color:#075e51;cursor:pointer}
+@media(max-width:470px){.jointRow{font-size:13px}}

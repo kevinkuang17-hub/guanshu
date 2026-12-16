@@ -28,7 +28,10 @@ function advancedDetail(x) {
         " · 数据摘要 " +
         p.digest.slice(0, 12),
     ) +
-    (x.actual ? compareNumbers(p.numbers, x.actual, p) : "")
+    (x.actual ? compareNumbers(p.numbers, x.actual, p) : "") +
+    (p.challenger && x.actual ? '<details><summary>双目标候选 · 开奖前已锁定</summary>'+
+      balls(p.challenger.numbers)+cap("正码命中 "+p.challenger.numbers.slice(0,6).filter(n=>x.actual.slice(0,6).includes(n)).length+
+      " 个 · 特别号"+(p.challenger.numbers[6]===x.actual[6]?"命中":"未中"))+"</details>" : "")
   );
 }
 function labLink() {
@@ -111,7 +114,7 @@ function labHero() {
         "</h2>" +
         tag(p ? status : "等待") +
         "</div>",
-      muted("ULTRA　4.1.0"),
+      muted("ULTRA　4.2.0"),
     ) +
     (p
       ? balls(p.numbers)
@@ -429,7 +432,7 @@ function labPage() {
     "</div>";
   if (labTab === 3) return intro + rollingDashboard();
   if (labTab === 2) return intro + maxSources() + diagnostics() + archivePanel();
-  if (labTab === 1) return intro + accuracyPanel(d.accuracy?.live,true) + maxLive() + labHistory();
+  if (labTab === 1) return intro + accuracyPanel(d.accuracy?.live,true) + jointCard(d.accuracy?.prospective,true) + maxLive() + labHistory();
   if (!d.lab?.ready)
     return (
       intro +

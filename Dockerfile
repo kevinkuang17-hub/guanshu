@@ -1,5 +1,5 @@
 FROM python:3.12-slim
-LABEL org.opencontainers.image.version="4.1.0"
+LABEL org.opencontainers.image.version="4.2.0"
 WORKDIR /srv/guanshu
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 DATA_DIR=/data CONTAINER_NETWORK=1
 COPY requirements.txt ./

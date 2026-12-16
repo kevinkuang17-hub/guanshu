@@ -58,3 +58,20 @@ function accuracyPanel(x,live){
     '<details><summary>指标怎么算？</summary><p>正码命中占比为 '+x.hits+' / '+(6*x.size)+' 个。至少中 3 个正码共 '+x.three+' 期，特别号命中 '+x.special+' 期。至少中 1 个正码不等于中奖或盈利。</p>'+
     cap("公平独立开奖时，至少中 1 个正码的概率为 1 − C(43,6) / C(49,6)。区间按 Wilson 方法估计，仅描述历史波动；反复筛选策略和时段会影响解释。"+(live?"仅重算最近最多 300 期已完成的锁定自动预判。":"按当前设置回放历史。仅剔除冲突评分期，不修改历史训练序列。"))+'</details></section>';
 }
+
+function jointCard(stats,live){
+  if(snapshot||!stats)return "";
+  const title=row("<h2>双目标策略对比</h2>",tag(live?"锁定实测":"逐期回测"));
+  if(!stats.size)return card(title+cap("等待两套策略在开奖前同时锁定并完成核对。旧期不会补填候选号码。"));
+  const n=stats.size;
+  const rate=(a,m)=>a+" / "+m+"<br><b>"+(100*a/m).toFixed(2)+"%</b>";
+  const metric=(label,k,m)=>'<div class="jointRow"><span>'+label+'</span><span>'+rate(stats.current[k],m)+'</span><span>'+rate(stats.candidate[k],m)+'</span></div>';
+  return '<section class="card panel jointCard">'+title+
+    cap(stats.first+" 至 "+stats.last+" · "+n+" 期 · 每套每期各 6 个正码和 1 个特别号")+
+    '<div class="jointRow"><strong>指标</strong><strong>当前策略</strong><strong>双目标候选</strong></div>'+
+    metric("至少中 1 个","one",n)+metric("正码命中占比","total",6*n)+metric("至少中 3 个","three",n)+metric("特别号命中","special",n)+
+    '<p>至少中 1 个正码的期数占比相差 '+(stats.delta>0?"+":"")+stats.delta.toFixed(2)+' 个百分点。仅候选命中 '+stats.won+' 期，仅当前策略命中 '+stats.lost+' 期。</p>'+
+    cap("候选策略仅供观察，不改变当前预判和账本。")+
+    '<details><summary>如何判断差异？</summary><p>对过去 120 期，每中 1 个正码计 1 分，有命中的期次再加 1 分。分三段按中位数排名，留出最近 60 期不参与策略排名。两套策略分别核对，命中不能合并。</p>'+
+    cap("至少中 1 个正码的配对检验（双侧精确 McNemar）p "+(stats.p===0?"&lt; 0.00001":"= "+stats.p)+"。反复查看多个窗口或比较多套方案会增加偶然发现差异的机会。")+'</details></section>';
+}
