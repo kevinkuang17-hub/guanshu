@@ -96,7 +96,7 @@ function showAuth(mode = "login", msg = "") {
       ? "使用管理员提供的用户名和一次性邀请码。"
       : recover
         ? "使用密码与一枚恢复码重新绑定验证器。绑定后原验证器和所有旧恢复码会失效。"
-        : "输入账号密码和验证器 App 当前显示的动态码。";
+        : "输入用户名和密码，填满 6 位动态码后自动登录。";
   let fields =
     userField() +
     (join ? field("邀请码", "proof", 'autocomplete="off"') : "") +
@@ -142,12 +142,19 @@ function showAuth(mode = "login", msg = "") {
         ? ""
         : login
           ? row(
-              btn("使用邀请激活", "auth:join", "link"),
+              btn("激活新用户", "auth:join", "link"),
               btn("无法使用验证器", "auth:recover", "link"),
             )
           : btn("返回登录", "auth:login", "link")),
   );
 }
+// Only login submits automatically. Account changes require an explicit click.
+document.addEventListener("input", (event) => {
+  const code = event.target, form = code.form;
+  if (form?.id !== "auth" || formMode !== "login" || code.name !== "code" ||
+      busy || event.isComposing || !/^[0-9]{6}$/.test(code.value)) return;
+  if (form.checkValidity()) form.requestSubmit();
+});
 function enroll(info) {
   pending = info.handle;
   const cells = info.qr
@@ -223,7 +230,17 @@ async function startAuth() {
   try {
     const r = await api("/public");
     if (r.setup) return showAuth("owner");
+    const activation = /^activate=([a-z0-9_]{3,24})\.([A-Za-z0-9_-]{24})$/.exec(boot);
     boot = "";
+    if (activation) {
+      putToken("");
+      showAuth("join");
+      const fields = document.getElementById("auth").elements;
+      fields.namedItem("name").value = activation[1];
+      fields.namedItem("proof").value = activation[2];
+      fields.namedItem("password").focus();
+      return;
+    }
     try {
       putToken(sessionStorage.getItem("auth12") || "");
     } catch {}
@@ -234,7 +251,7 @@ async function startAuth() {
     }
     else showAuth();
   } catch (e) {
-    if (!token && document.querySelector("#login")) return;
+    if (!token && document.querySelector("#auth")) return;
     authBox(
       "无法连接",
       "请确认服务在线并检查网络。",
@@ -254,7 +271,7 @@ function security() {
           "<h2>用户管理</h2>",
           '<div class="flex">' +
             btn("刷新", "refresh", "outline") +
-            btn("邀请成员", "manage:invite", "btn") +
+            btn("新增用户", "manage:invite", "btn") +
             "</div>",
         ) +
           securityTable(
@@ -287,7 +304,7 @@ function security() {
               ),
             )
             .join("") +
-          '<p class="caption pad">成员只能访问自己的个人记录。只读成员可以查看、导出和管理本人安全设置。变更权限或停用时立即撤销该账号的全部登录。</p>',
+          '<p class="caption pad">各账号共享开奖资料，个人预判、账本、预算和偏好分别保存。只读成员可以查看、导出和管理本人安全设置。变更权限或停用时立即撤销该账号的全部登录。</p>',
       )
     : "";
   return (
@@ -311,6 +328,7 @@ function security() {
         btn("退出所有会话", "manage:logoutAll", "outline") +
         "</div>",
     ) +
+    members +
     (snapshot
       ? ""
       : card(
@@ -331,7 +349,6 @@ function security() {
         ) +
         cap("时间为香港时间。退出指定会话需确认密码和新动态码，不影响其他登录。"),
     ) +
-    members +
     card(
       "<h2>我的安全记录</h2>" +
         d.events
@@ -354,7 +371,7 @@ function management(op, target) {
     reader: "设为只读并强制退出",
     endSession: "退出指定会话",
     export: "导出本人数据",
-    invite: "邀请成员",
+    invite: "新增用户",
     password: "修改密码",
     logoutAll: "退出所有会话",
     cancel: "撤回邀请",
@@ -371,14 +388,14 @@ function management(op, target) {
         '">' +
         (op === "invite"
           ? field(
-              "成员用户名",
+              "新用户名",
               "target",
               'pattern="[a-zA-Z0-9_]{3,24}" placeholder="3–24 位字母、数字或下划线"',
             )
           : '<input type="hidden" name="target" value="' +
             safe(target || "") +
             '">') +
-        (op === "invite" ? '<label class="field"><span>成员权限</span><select name="role"><option value="member">普通成员 · 可编辑本人记录</option><option value="reader">只读成员 · 仅查看和导出</option></select></label>' : "") +
+        (op === "invite" ? '<label class="field"><span>用户权限</span><select name="role"><option value="member">普通成员 · 可编辑本人记录</option><option value="reader">只读成员 · 仅查看和导出</option></select></label>' : "") +
         (op === "idle" ? '<label class="field"><span>无操作后自动退出</span><select name="minutes">' +
           [5,15,30].map(m=>'<option value="'+m+'" '+(m===d.me.idle?'selected':'')+'>'+m+' 分钟</option>').join("") + '</select></label>' : "") +
         pwField("请确认自己的密码") + otpField() +
@@ -397,7 +414,7 @@ function management(op, target) {
           : "") +
         cap(
           op === "invite"
-            ? "仅生成 24 小时有效的一次性邀请码，不发送任何消息。"
+            ? "新用户将获得独立的个人记录和账本。创建后请私下转交激活链接，由用户设置密码并绑定验证器。"
             : op === "export"
               ? "导出两地的个人预判、策略、预算和账本，JSON 文件未加密。"
               : "此操作会立即生效。",

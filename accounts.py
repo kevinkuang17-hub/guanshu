@@ -253,7 +253,7 @@ class Accounts:
                 created=iso(source.now()),
             )
             if not admin:
-                u["profile"] = dict(config=model.DEFAULT.copy(), records={}, drafts=[])
+                u["profile"] = dict(config=dict(model.DEFAULT, exclude=[]), records={}, drafts=[])
                 u["readonly"] = self.invites[name].get("readonly", False)
                 self.invites.pop(name, None)
             else:
@@ -371,6 +371,8 @@ class Accounts:
             if op == "invite":
                 if target in self.users:
                     raise ValueError("用户名已被使用")
+                if target in self.invites:
+                    raise ValueError("此用户已待激活。如需重新创建，请先撤回旧邀请")
                 if b.get("role", "member") not in ("member", "reader"):
                     raise ValueError("成员角色无效")
                 code = secrets.token_urlsafe(18)
@@ -407,7 +409,7 @@ class Accounts:
                 dict(
                     reader="设为只读成员",
                     member="设为普通成员",
-                    invite="创建邀请",
+                    invite="新增待激活用户",
                     cancel="撤回邀请",
                     enable="启用账号",
                     disable="停用账号",

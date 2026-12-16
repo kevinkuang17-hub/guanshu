@@ -15,8 +15,8 @@ case "${1:-build}" in
   offline)
     [[ "$(uname -m)" == x86_64 ]] || { echo "此镜像仅支持 AMD64"; exit 1; }
     sha256sum -c images.sha256
-    docker load -i GuanShu-2.8.4-images-amd64.tar.xz ;;
-  start) docker image inspect guanshu-app:2.8.4 >/dev/null ;;
+    docker load -i GuanShu-2.8.5-images-amd64.tar.xz ;;
+  start) docker image inspect guanshu-app:2.8.5 >/dev/null ;;
   *) echo '用法 bash nginx-app.sh [build|offline|start]'; exit 1 ;;
 esac
 docker compose up -d --no-build --wait --wait-timeout 90 app

@@ -216,15 +216,29 @@ async function handleForm(f) {
       return showAuth("login", "已退出所有会话，请重新登录。");
     }
     await reload();
-    if (info.invite)
+    if (info.invite && token && d?.me?.admin) {
+      const name = b.target.toLowerCase();
+      const link = location.origin + "/?join#activate=" + name + "." + info.invite;
       openBox(
-        "邀请码已生成",
-        "<p>成员 " +
-          safe(b.target.toLowerCase()) +
-          ' 在登录页选择「使用邀请激活」。此码仅显示一次，24 小时有效。</p><code class="secret">' +
-          info.invite +
-          "</code>",
+        "用户已新增 · 待激活",
+        "<p>请将激活链接私下交给 <b>" + safe(name) +
+          "</b>。链接仅显示一次，24 小时内有效。用户打开后自行设置密码并绑定验证器。</p>" +
+          '<code class="secret" id="activationURL">' + safe(link) + '</code>' +
+          '<button class="btn wide" type="button" id="copyActivation">复制激活链接</button>' +
+          '<p>也可在登录页选择「激活新用户」，输入用户名和以下邀请码。</p><code class="secret">' +
+          safe(info.invite) + "</code>",
       );
+      const copy = modal.querySelector("#copyActivation");
+      copy.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(link);
+          copy.textContent = "已复制激活链接";
+        } catch { copy.textContent = "请长按或选中上方链接复制"; }
+      };
+      modal.addEventListener("close", () => {
+        if (!modal.open && copy.isConnected) modal.replaceChildren();
+      }, {once:true});
+    }
     else toast("操作完成");
     return;
   }

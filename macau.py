@@ -175,7 +175,7 @@ class Research(Engine):
         if who is None or self.parent.d["accounts"][who]["admin"]:
             return self.d
         return self.parent.d["accounts"][who].setdefault(
-            "research_profile", dict(config=model.DEFAULT, records={}, drafts=[])
+            "research_profile", dict(config=dict(model.DEFAULT, exclude=[]), records={}, drafts=[])
         )
 
     def profiles(self):

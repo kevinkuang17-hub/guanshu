@@ -1102,16 +1102,24 @@ document.addEventListener("submit", async (e) => {
   if (busy) return;
   busy = true;
   const f = e.target;
+  const loginCode = f.id === "auth" && formMode === "login" && f.elements.namedItem("code");
+  if (loginCode) loginCode.readOnly = true;
   const submitter = f.querySelector('[type="submit"]');
   if (submitter) submitter.disabled = true;
   try {
     await handleForm(f);
   } catch (err) {
+    if (loginCode && f.isConnected) {
+      loginCode.readOnly = false;
+      loginCode.value = "";
+      loginCode.focus();
+    }
     const hint = f.querySelector(".error");
     if (hint) hint.textContent = err.message;
     else toast(err.message);
   } finally {
     busy = false;
+    if (loginCode) loginCode.readOnly = false;
     if (submitter) submitter.disabled = false;
   }
 });
