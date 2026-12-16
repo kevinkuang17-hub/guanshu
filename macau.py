@@ -191,11 +191,8 @@ class Research(Engine):
         self.d["saved"] = self.parent.d.get("saved")
 
     def load(self):
-        raw = auditfeed.fetch(self, "macau")
-        try:
-            alt = auditfeed.fetch(self, "xinao")
-        except (OSError, ValueError):
-            alt = None
+        files = auditfeed.batch(self,source.MO_FEEDS,optional=("xinao",))
+        raw,alt = files["macau"],files.get("xinao")
         t = source.now()
         rows, n, self.pendingReport = collect(raw, t, alt)
         return rows, n, t

@@ -1,6 +1,7 @@
 """Public data provenance. Raw records never travel in routine account responses."""
 
-import json, csv, hashlib, re, html
+import json, csv, hashlib, re, html, time
+from concurrent.futures import ThreadPoolExecutor
 import source, official
 
 
@@ -11,14 +12,30 @@ def digest(text):
 def fetch(engine, key):
     stamp = source.now().isoformat(timespec="seconds")
     report = engine.batch[key] = dict(at=stamp, ok=False)
+    start = time.monotonic()
     raw = source.fetch(key)
+    url = getattr(raw, "url", source.ROOT + (source.FEEDS | source.MO_FEEDS)[key])
     report.update(
         ok=True,
         sha=digest(raw),
-        url=source.ROOT + (source.FEEDS | source.MO_FEEDS)[key],
+        url=url, mirror=url.startswith("https://cdn.jsdelivr.net/"),
+        elapsed=round(1000*(time.monotonic()-start)),
     )
     engine.inputs[key] = raw
     return raw
+
+
+def batch(engine, keys, optional=()):
+    with ThreadPoolExecutor(max_workers=len(keys)) as workers:
+        jobs = {k: workers.submit(fetch, engine, k) for k in keys}
+        result = {}
+        for k, job in jobs.items():
+            try:
+                result[k] = job.result()
+            except (OSError, ValueError):
+                if k not in optional:
+                    raise
+    return result
 
 
 def records(key, raw):

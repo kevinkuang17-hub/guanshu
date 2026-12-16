@@ -1,4 +1,4 @@
-import official
+import official, maxcheck
 import gzip, base64
 import sys, os, threading, webbrowser, secrets, json
 from distribution import check_origin, verify, qr_bytes, install_png
@@ -60,6 +60,7 @@ def html(snapshot=None):
                     "settlement",
                     "entries",
                     "sources",
+                    "max",
                     "study",
                     "plan",
                     "pro",
@@ -314,6 +315,7 @@ if __name__ == "__main__":
             webbrowser.open(app.setup_link())
     threading.Thread(target=e.loop, daemon=True).start()
     threading.Thread(target=app.accounts.mo.loop, daemon=True).start()
+    threading.Thread(target=maxcheck.loop, args=(e,app.accounts.mo), daemon=True).start()
     threading.Thread(target=official.loop, args=(e,), daemon=True).start()
     serve(
         app,

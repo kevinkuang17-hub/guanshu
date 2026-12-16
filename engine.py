@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.error import HTTPError
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-import auditfeed, ledger
+import auditfeed, ledger, maxcheck
 import model, source, schedule, intelligence, rolling, settlement
 
 
@@ -324,7 +324,7 @@ class Engine:
                 self.log(t, r["id"] + " 已自动核对并保存命中记录")
 
     def load(self):
-        files = {k: auditfeed.fetch(self, k) for k in source.FEEDS}
+        files = auditfeed.batch(self, source.FEEDS)
         t = source.now()
         rows, n = source.parse(files, t)
         return rows, n, t
@@ -334,6 +334,7 @@ class Engine:
             return
         try:
             try:
+                started=time.monotonic()
                 self.batch, self.inputs = {}, {}
                 rows, n, t = self.load()
                 with self.mu:
@@ -389,6 +390,12 @@ class Engine:
                     self.d["paused"] |= bad
                     self.log(t, msg + "，保留上次成功记录", False)
             with self.mu:
+                history = self.d.setdefault("health", [])
+                history.append(dict(at=iso(source.now()), ok=not self.failures,
+                                    ms=round((time.monotonic()-started)*1000),
+                                    mirror=any(item.get("mirror") for item in self.batch.values()),
+                                    partial=any(not item.get("ok") for item in self.batch.values())))
+                del history[:-24]
                 self.save()
                 try:
                     self.backup(t)
@@ -460,6 +467,9 @@ class Engine:
                 reference=d.get("reference", {}),
                 notices=d.get("notices", {}),
                 calibration=rolling.calibrated(pf["records"]),
+                maxChecks=maxcheck.summary(self.d),
+                maxLive=maxcheck.live(pf["records"]),
+                health=d.get("health", []),
                 lab=intelligence.analyse(d["rows"], pf["config"]),
                 coverage=d.get("coverage", {}),
                 roll=rolling.run(d["rows"], pf["config"]),

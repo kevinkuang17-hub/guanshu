@@ -2,6 +2,7 @@
 
 import csv, json, io, re
 from datetime import datetime, timezone, timedelta, date
+from urllib.error import HTTPError
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 HK = timezone(timedelta(hours=8))
@@ -27,10 +28,30 @@ class FixedOrigin(HTTPRedirectHandler):
         raise ValueError("数据源重定向已阻止")
 
 
+class Download(str):
+    def __new__(cls, data, url):
+        result = super().__new__(cls, data)
+        result.url = url
+        return result
+
+
 def fetch(key):
+    path = (MO_FEEDS | FEEDS)[key]
+    url = ROOT + path
+    try:
+        return Download(read_url(url), url)
+    except OSError as exc:
+        # Never use a cached schedule, or retry an access denial or rate limit.
+        if key == "current" or (isinstance(exc, HTTPError) and exc.code not in (500,502,503,504)):
+            raise
+        mirror = "https://cdn.jsdelivr.net/gh/" + path.replace("/main/", "@main/")
+        return Download(read_url(mirror), mirror)
+
+
+def read_url(url):
     req = Request(
-        ROOT + (MO_FEEDS[key] if key in MO_FEEDS else FEEDS[key]),
-        headers={"User-Agent": "GuanShu-Private/2.8.7"},
+        url,
+        headers={"User-Agent": "GuanShu-Private/3.0.0"},
     )
     with build_opener(FixedOrigin()).open(req, timeout=12) as resp:
         data = resp.read(2500001)

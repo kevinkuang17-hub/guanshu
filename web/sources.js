@@ -82,11 +82,12 @@ function sourceCenter() {
         "<h3>" +
         (f.latest || "—") +
         "</h3>" +
+        (f.mirror ? tag("备用镜像") : "") +
         muted("合格 " + (f.count || 0) + " 期 · 最近成功 " + fmt(f.at)) +
         '<details><summary>来源与校验值</summary><a href="' +
-        safe(url) +
+        safe(f.url || url) +
         '" target="_blank" rel="noreferrer">' +
-        safe(url) +
+        safe(f.url || url) +
         "</a><p>SHA-256 · 解码文本</p><code>" +
         safe(f.sha || "暂无") +
         "</code></details></article>"
@@ -115,7 +116,7 @@ function sourceCenter() {
       )
     : "";
   return (
-    timePanel() +
+    timePanel() + maxSources() +
     (reg ? authorityCard() : "") +
     card(
       row(

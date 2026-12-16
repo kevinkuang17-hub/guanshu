@@ -111,7 +111,7 @@ function labHero() {
         "</h2>" +
         tag(p ? status : "等待") +
         "</div>",
-      muted("PRO　2.8.7"),
+      muted("MAX　3.0.0"),
     ) +
     (p
       ? balls(p.numbers)
@@ -428,8 +428,8 @@ function labPage() {
     muted("个人策略与自动策略分别记录，历史命中无法保证未来结果。") +
     "</div>";
   if (labTab === 3) return intro + rollingDashboard();
-  if (labTab === 2) return intro + diagnostics() + archivePanel();
-  if (labTab === 1) return intro + labHistory();
+  if (labTab === 2) return intro + maxSources() + diagnostics() + archivePanel();
+  if (labTab === 1) return intro + maxLive() + labHistory();
   if (!d.lab?.ready)
     return (
       intro +

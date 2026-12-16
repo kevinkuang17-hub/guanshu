@@ -108,7 +108,7 @@ function toast(s) {
 function render() {
   prepareScreen();
   const head =
-    '<header><div class="inner"><div class="logo"><svg width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#087762"/><g fill="white"><circle cx="13.5" cy="13.5" r="4.6"/><circle cx="26" cy="13.5" r="4.6"/><circle cx="13.5" cy="26" r="4.6"/><circle cx="26" cy="26" r="4.6" fill="#acdcca"/></g></svg><div>观数<small>GUANSHU PRO</small></div></div><nav class="nav">' +
+    '<header><div class="inner"><div class="logo"><svg width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#087762"/><g fill="white"><circle cx="13.5" cy="13.5" r="4.6"/><circle cx="26" cy="13.5" r="4.6"/><circle cx="13.5" cy="26" r="4.6"/><circle cx="26" cy="26" r="4.6" fill="#acdcca"/></g></svg><div>观数<small>GUANSHU MAX</small></div></div><nav class="nav">' +
     [0, 7, 6, 4, 1, 2, 3, 5]
       .map((i) => btn(titles[i], "page:" + i, i === page ? "on" : ""))
       .join("") +
@@ -180,7 +180,7 @@ function render() {
         (d.records?.[d.issue.id]?.picks ? '系统预判已保存。' : '尚无已锁定的系统预判。') + '</div>';
     else if (reg && d.salePhase === "locked")
       s += '<div class="warn">本期已停售，预判及购票记录已锁定，等待开奖核对。</div>';
-    if (!page) s += timePanel() + screened(planPanel() + limitPanel(true),"预算与本月支出") + labLink();
+    if (!page) s += timePanel() + maxStrip() + screened(planPanel() + limitPanel(true),"预算与本月支出") + labLink();
     if (d.error)
       s +=
         '<div class="warn">' +
@@ -710,6 +710,8 @@ function records(home) {
   return card(s + (home ? "" : pagination(a.length)));
 }
 function sourceTag(x) {
+  const extra = Object.values(d.maxChecks || {}).filter(c => c.current && c.sample.includes(x.id)).length;
+  if (extra) return tag((extra + (dualRow(x) ? 2 : 1)) + " 库日期与号码一致");
   if (reg) return dualRow(x) ? tag("两库一致") : tag("第三方单源");
   return x.sources.includes("archive") && x.sources.length > 1
     ? tag("双源一致")
