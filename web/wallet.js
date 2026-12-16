@@ -202,7 +202,7 @@ function book() {
         ' 条</b><b class="accent">筛选合计 ' +
         summary(filtered) +
         "</b></div>" +
-        settledSummary(filtered) +
+        reviewQueue(filtered) + settledSummary(filtered) +
         (listBody ? '<div class="tickets">' + listBody + "</div>" : empty) +
         row(
           ticketNo ? btn("上一页", "tickets:" + (ticketNo - 1), "outline") : "",

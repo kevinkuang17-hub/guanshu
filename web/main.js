@@ -108,7 +108,7 @@ function toast(s) {
 function render() {
   prepareScreen();
   const head =
-    '<header><div class="inner"><div class="logo"><svg width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#087762"/><g fill="white"><circle cx="13.5" cy="13.5" r="4.6"/><circle cx="26" cy="13.5" r="4.6"/><circle cx="13.5" cy="26" r="4.6"/><circle cx="26" cy="26" r="4.6" fill="#acdcca"/></g></svg><div>观数<small>GUANSHU MAX</small></div></div><nav class="nav">' +
+    '<header><div class="inner"><div class="logo"><svg width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#087762"/><g fill="white"><circle cx="13.5" cy="13.5" r="4.6"/><circle cx="26" cy="13.5" r="4.6"/><circle cx="13.5" cy="26" r="4.6"/><circle cx="26" cy="26" r="4.6" fill="#acdcca"/></g></svg><div>观数<small>GUANSHU ULTRA</small></div></div><nav class="nav">' +
     [0, 7, 6, 4, 1, 2, 3, 5]
       .map((i) => btn(titles[i], "page:" + i, i === page ? "on" : ""))
       .join("") +
@@ -710,6 +710,7 @@ function records(home) {
   return card(s + (home ? "" : pagination(a.length)));
 }
 function sourceTag(x) {
+  if(d.integrity?.held.includes(x.id))return tag("来源差异待复核");
   const extra = Object.values(d.maxChecks || {}).filter(c => c.current && c.sample.includes(x.id)).length;
   if (extra) return tag((extra + (dualRow(x) ? 2 : 1)) + " 库日期与号码一致");
   if (reg) return dualRow(x) ? tag("两库一致") : tag("第三方单源");
@@ -950,6 +951,10 @@ function why() {
   );
 }
 async function action(a, v, w) {
+  if (a==="ultraRange" && [7,30,60].includes(+v)) {
+    ultraRange=+v;
+    return render();
+  }
   if (
     ![
       "close",

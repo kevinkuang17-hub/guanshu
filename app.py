@@ -61,6 +61,7 @@ def html(snapshot=None):
                     "entries",
                     "sources",
                     "max",
+                    "ultra",
                     "study",
                     "plan",
                     "pro",

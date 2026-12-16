@@ -51,7 +51,7 @@ def fetch(key):
 def read_url(url):
     req = Request(
         url,
-        headers={"User-Agent": "GuanShu-Private/3.1.0"},
+        headers={"User-Agent": "GuanShu-Private/4.0.0"},
     )
     with build_opener(FixedOrigin()).open(req, timeout=12) as resp:
         data = resp.read(2500001)

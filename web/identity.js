@@ -74,7 +74,7 @@ function forget() {
 function loginPanel(){
   const curves=Array.from({length:39},(_,i)=>
     '<path d="M-20 '+(92+i*5)+' C135 '+(40+i*9)+' 219 '+(370-i*10)+' 490 '+(35+i*5)+'"/>').join("");
-  return '<aside class="welcome"><div class="wordmark"><i><b></b><b></b><b></b><b></b></i>观数 <small>GUANSHU MAX</small></div>'+
+  return '<aside class="welcome"><div class="wordmark"><i><b></b><b></b><b></b><b></b></i>观数 <small>GUANSHU ULTRA</small></div>'+
     '<div class="welcomeTitle"><small>PERSONAL WORKSPACE</small><h2>个人数据空间</h2><p>香港与澳门 · 开奖记录、预判复盘与个人账本</p></div>'+
     '<svg viewBox="0 0 450 320" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#8af3d2" stroke-width=".8" opacity=".52">'+curves+
     '</g><path d="M-20 152 C135 148 219 250 490 95" stroke="#b9ffda" stroke-width="2" fill="none"/>'+

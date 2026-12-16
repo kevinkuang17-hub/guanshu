@@ -22,9 +22,9 @@ function settledSummary(entries) {
     "</div>" +
     buckets(entries)
       .map(([k, items]) => {
-        const closed = items.filter((x) => x.posting?.due != null || x.receipt);
+        const closed = items.filter((x) => !x.hold && (x.posting?.due != null || x.receipt));
         const pending = items.length - closed.length;
-        const received = items.filter((x) => x.receipt);
+        const received = closed.filter((x) => x.receipt);
         const value = (x) => x.receipt?.amount ?? x.posting.due;
         const metric = (label, v) =>
           "<div><span>" + label + "</span><strong>" + v + "</strong></div>";
@@ -69,7 +69,7 @@ function postingBox(x, detail = false) {
   const k = cc(x),
     a = x.receipt;
   const val = (v) => (v == null ? "待确认" : money(v, k));
-  const note = a
+  const note = x.hold ? safe(x.hold)+" · 暂不计入结算" : a
     ? a.version !== p.version
       ? "派彩已更新，请复核实收"
       : p.due != null && p.due !== a.amount
@@ -101,7 +101,7 @@ function postingBox(x, detail = false) {
     "<b>" +
     val(a?.amount ?? p.due) +
     "</b></span><span>净额<b>" +
-    val(a?.net ?? p.net) +
+    (x.hold ? "待复核" : val(a?.net ?? p.net)) +
     "</b></span></div>";
   out += claimInfo(x);
   if (detail) {
@@ -173,7 +173,7 @@ function postingBox(x, detail = false) {
           )
           .join("") +
         "</details>";
-    if (!privateMode && (a || p.state !== "date"))
+    if (!privateMode && (a || (!x.hold && p.state !== "date")))
       out += btn(
         a ? "撤销到账登记" : "登记实际到账",
         "cash:" + x.id,

@@ -180,3 +180,23 @@
 .duelSide {margin:12px 0;padding:12px 0 0;border-top:1px solid #d8e8e4;line-height:1.8}
 .duel .balls {margin:8px 0;flex-wrap:wrap}
 @media(max-width:520px){.duel{padding:10px}.duel .balls{gap:4px}.duel .ball{width:26px;height:26px;font-size:12px}}
+.ultraCells{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.ultraCells>div{flex:1 1 120px;background:#f1f7f6;padding:14px;border-radius:12px}
+.ultraCells small,.ultraTimes span{color:#50696a}
+.ultraCells strong{display:block;font-size:19px;color:#09594c;margin-top:6px;font-variant-numeric:tabular-nums}
+.ultraTimes{padding:14px 0;border-top:1px solid #deebe9;font-size:14px}
+.ultraTimes summary{cursor:pointer;font-weight:650;color:#075e51}
+.ultraTimes>div:not(.caption){display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;margin:12px 0}
+.ultraTimes b{font-variant-numeric:tabular-nums}
+.ultraReview{background:#fff7e7;border-radius:14px;padding:15px;margin:14px 0}
+.ultraPlot{display:flex;align-items:end;justify-content:space-around;gap:3px;height:92px;background:repeating-linear-gradient(to top,#e1ece9 0 1px,transparent 1px 24px);margin-top:12px}
+.ultraPlot i{flex:1;max-width:36px;border-radius:4px 4px 0 0;background:#9fb3b3}
+.ultraPlot .ahead{background:#087762}.ultraPlot .behind{background:#4467b4}
+@media(max-width:520px){.ultraCells>div{flex-basis:100px;padding:10px}.ultraCells strong{font-size:16px}.ultraPlot{gap:1px}}
+@media(max-width:520px){
+  .ultraCells:has(>div:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ultraCells:not(:has(>div:nth-child(4)))>div{flex:1 1 0;padding:10px 6px;text-align:center}
+  .ultraCells small{font-size:12px}
+  .ultraCells strong{font-size:15px}
+  .ultraScore{display:flex;flex-direction:column;gap:3px;line-height:1.5}
+}

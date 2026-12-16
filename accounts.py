@@ -6,7 +6,7 @@ from datetime import datetime
 import qrcode
 import auditfeed
 import source, model, ledger, schedule, json, intelligence, settlement
-import drawlive
+import drawlive, ultra
 from engine import iso
 from scanlogin import ScanLogin
 
@@ -555,6 +555,7 @@ class Accounts:
         private = self.book(name, market)
         u = self.users[name]
         data = regional.view(name)
+        data["integrity"] = ultra.dashboard(data)
         data["duels"] = drawlive.compare(data, private)
         data.pop("flashes", None)
         n = regional.d["upcoming"]
@@ -593,6 +594,7 @@ class Accounts:
             today=source.now().date().isoformat(),
             events=[v for v in self.e.d["audit"] if v["name"] == name][:30],
         )
+        ultra.audit(data["ledger"], set(data["integrity"]["held"]))
         if u["admin"]:
             data["members"] = [
                 dict(name=k, readonly=v.get("readonly", False), enabled=v["enabled"], admin=v["admin"], last=v["last"], **access_info(v))
@@ -655,6 +657,9 @@ class Accounts:
                 self.event(name, label)
                 self.e.save()
             elif path == "/receipt":
+                ticket = private["tickets"].get(b.get("id"), {})
+                if not b.get("undo") and ticket.get("issue") in ultra.conflicts(regional.d):
+                    raise ValueError("当期来源冲突，待复核后再登记实收")
                 label = settlement.receive(private, b, iso(source.now()))
                 self.event(name, label)
                 self.e.save()

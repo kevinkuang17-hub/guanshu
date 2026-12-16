@@ -52,7 +52,7 @@ def fingerprint(rows):
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
 
 
-def compare(key, text, rows, today):
+def compare(key, text, rows, today, prior_conflicts=()):
     region = FEEDS[key][0]
     lookup = {x["id"]:x for x in rows}
     seen, matched, diffs = set(), set(), []
@@ -90,9 +90,11 @@ def compare(key, text, rows, today):
                               numbers=canonical, base=x["balls"], prizes=prizes, basePrizes=x.get("dividends",{})))
     if not compared:
         raise ValueError("无重叠记录")
+    # Missing rows cannot clear a previously verified discrepancy.
+    unresolved = sorted((set(prior_conflicts) & set(lookup)) - seen)
     latest = max(seen)
     return dict(latest=latest, compared=compared, matches=len(matched), payouts=paid,
-                conflicts=len(diffs), conflictIds=[x["id"] for x in diffs], examples=sorted(diffs,key=lambda d:d["id"],reverse=True)[:10],
+                conflicts=len(diffs)+len(unresolved), unresolved=unresolved, conflictIds=[x["id"] for x in diffs]+unresolved, examples=sorted(diffs,key=lambda d:d["id"],reverse=True)[:10],
                 sample=[r["id"] for r in rows[-60:] if r["id"] in matched],
                 lag=sum(i > latest for i in lookup),
                 sha=hashlib.sha256(text.encode()).hexdigest())
@@ -114,7 +116,7 @@ def refresh(engine, key):
     stamp = now.isoformat(timespec="seconds")
     try:
         data = source.read_url(url)
-        report = dict(compare(key, data, rows, now.date()), ok=True, at=stamp, basis=signature)
+        report = dict(compare(key, data, rows, now.date(), prior.get("conflictIds",())), ok=True, at=stamp, basis=signature)
     except Exception as exc:
         report = dict(prior, ok=False, error="下载失败" if isinstance(exc,OSError) else "资料未通过校验")
     report.update(attempt=stamp, target=signature, url=url)
@@ -125,7 +127,7 @@ def refresh(engine, key):
         if (report.get("conflicts",0) != prior.get("conflicts",0) or
                 report["ok"] != prior.get("ok",True)):
             alerts = engine.d.setdefault("alerts",[])
-            alerts.insert(0,dict(at=stamp,text="MAX 交叉核对 · "+key+" 状态变化，请查看数据源"))
+            alerts.insert(0,dict(at=stamp,text="ULTRA 交叉核对 · "+key+" 状态变化，请查看数据源"))
             del alerts[60:]
         engine.save()
 
@@ -139,7 +141,7 @@ def loop(hk, mo):
                 try:
                     task.result()
                 except Exception as exc:
-                    print("MAX 交叉核对未完成",type(exc).__name__,flush=True)
+                    print("ULTRA 交叉核对未完成",type(exc).__name__,flush=True)
             time.sleep(60)
 
 

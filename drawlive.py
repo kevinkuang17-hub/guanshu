@@ -6,6 +6,7 @@ import time
 from datetime import datetime, timedelta
 from urllib.error import HTTPError
 
+import ultra
 import ledger
 import model
 import rolling
@@ -46,6 +47,23 @@ def parse(raw, now, start):
                 sha=hashlib.sha256(raw.encode()).hexdigest())
 
 
+HISTORY = "https://history.macaumarksix.com/history/macaujc2/y/"
+
+
+def annual(raw, now, start):
+    doc = json.loads(raw)
+    if doc.get("result") is not True or doc.get("code") != 200 or not isinstance(doc.get("data"),list):
+        raise ValueError("年度接口异常")
+    target = start.strftime("%Y%j")
+    matches = [r for r in doc["data"] if r["expect"]==target]
+    if not matches:
+        return None
+    rec = parse(json.dumps(matches), now, start)
+    if rec:
+        rec.update(via="annual",sha=hashlib.sha256(raw.encode()).hexdigest())
+    return rec
+
+
 def poll(engine):
     now = source.now()
     start = window(now)
@@ -70,6 +88,22 @@ def poll(engine):
         state = "格式或序列异常，已隔离"
     except OSError:
         state = "当期接口暂不可用"
+    # Same publisher. Only fall back for a stale or unavailable endpoint, never a denial.
+    if (age >= 90 and state in ("等待当期发布","当期接口暂不可用","接口返回 HTTP 502",
+                                "接口返回 HTTP 503","接口返回 HTTP 504") and
+            now.timestamp() >= getattr(engine,"next_annual",0)):
+        engine.next_annual = now.timestamp()+300
+        try:
+            archive = source.read_url(HISTORY+str(start.year))
+            result = annual(archive, source.now(), start)
+            if result:
+                state = "已获取"
+        except HTTPError as exc:
+            if exc.code in (401,403,429):
+                retry = (exc.headers or {}).get("Retry-After","")
+                engine.next_annual = now.timestamp()+max(3600,int(retry) if retry.isdigit() else 0)
+        except (OSError,ValueError,KeyError,TypeError,IndexError,AttributeError):
+            pass
     with engine.mu:
         d = engine.d
         previous = d.get("watch",{})
@@ -121,9 +155,9 @@ def compare(data, book):
     flashes = data.get("flashes",{})
     out = {}
     checks = [c for c in data.get("maxChecks",{}).values() if c["current"]]
-    disputed = {k for c in checks for k in c.get("conflictIds",())}
+    disputed = ultra.conflicts(data)
     agreed = {k for c in checks for k in c.get("sample",())}
-    for issue in sorted(set(data["records"]) | set(book.get("predictions",{})) | set(flashes),reverse=True):
+    for issue in sorted(set(data["records"]) | set(book.get("predictions",{})) | set(flashes) | disputed,reverse=True):
         base, flash = draws.get(issue), flashes.get(issue)
         draw = base or flash
         if not draw:

@@ -3,10 +3,11 @@ function maxStrip(){
   if(snapshot)return "";
   const checks=Object.values(d.maxChecks||{}), last=d.rows.at(-1)?.id;
   const fresh=checks.filter(x=>x.current && x.sample?.includes(last));
+  if(d.integrity?.held.includes(last))return card(row("<b>第 "+last+" 期 · 来源冲突</b>",btn("查看差异","page:3","link")));
   const count=fresh.length+(last?(dualRow(d.rows.at(-1))?2:1):0);
-  const problems=checks.reduce((s,r)=>s+(r.current?r.conflicts:0),0);
+  const problems=d.integrity?.held.length||0;
   const state=d.paused?"暂停核对":d.error?"等待重试":problems?problems+" 条历史差异":fresh.length?"已交叉核对":"等待补充核对";
-  return '<section class="maxStrip"><b>MAX</b><span>'+(last?'第 '+last+' 期 · '+count+' 个发布方日期与号码'+(count>1?'一致':'已收录'):'等待同步')+'</span>'+
+  return '<section class="maxStrip"><b>ULTRA</b><span>'+(last?'第 '+last+' 期 · '+count+' 个发布方日期与号码'+(count>1?'一致':'已收录'):'等待同步')+'</span>'+
     '<button class="link" data-act="page:3">'+state+' ↗</button></section>';
 }
 function maxDiff(x){
@@ -29,7 +30,7 @@ function maxSources(){
       (x.examples.length?'<details open><summary>最近差异（最多 10 期）</summary>'+x.examples.map(maxDiff).join("")+'</details>':''):"")+
       '<details><summary>来源与校验记录</summary><a href="'+safe(x.url)+'" target="_blank" rel="noreferrer">'+safe(x.url)+'</a><p>尝试 '+fmt(x.attempt)+' · 成功 '+fmt(x.at)+'</p><code>SHA-256　'+safe(x.sha||"暂无")+'</code></details></article>';
   }).join("");
-  return card(row('<h2>MAX · 多源交叉核对</h2>',tag("参考库只读"))+
+  return timingReport()+card(row('<h2>ULTRA · 多源交叉核对</h2>',tag("参考库只读"))+
     '<div class="maxSources">'+(rows||"等待主库首轮同步")+'</div>'+
     cap("以相同期号为准，分别核对日期、六个正码和特别号。参考库不改写主库或账本。多个发布方可能共用上游，一致率与预判命中率无关。")+
     '<h3>最近 '+history.length+' 次主同步</h3><div class="maxBeats">'+history.map(x=>'<i class="'+(!x.ok?'bad':x.partial||x.mirror?'warnBeat':'')+
@@ -39,10 +40,10 @@ function maxSources(){
 function maxLive(){
   if(snapshot)return "";
   const x=d.maxLive;
-  if(!x)return card('<h2>MAX · 同期实测</h2>'+cap("等待自动策略和个人所选策略同时完成事前锁定及开奖核对。历史回测不计入实测。"));
+  if(!x)return card('<h2>ULTRA · 同期实测</h2>'+cap("等待自动策略和个人所选策略同时完成事前锁定及开奖核对。历史回测不计入实测。"));
   const [lo,hi]=x.limits;
   const state=x.hits<lo?'低于参考区间':x.hits>hi?'高于参考区间':'处于参考区间';
-  return card(row('<h2>MAX · 同期实测</h2>',tag(x.size+' 期'))+
+  return card(row('<h2>ULTRA · 同期实测</h2>',tag(x.size+' 期'))+
     '<p>'+x.first+' 至 '+x.last+' · 自动策略正码命中合计 '+x.hits+' 个，特别号命中 '+x.special+' 期。</p>'+
     '<div class="maxBars">'+[['自动策略',x.hits],['所选策略',x.selected],['随机对照',x.control]].map(([label,value])=>
       '<div><b>'+label+'</b><div class="maxMeter"><i style="width:'+(100*value/Math.max(1,x.hits,x.selected,x.control))+'%"></i></div><strong>'+value+'</strong></div>').join("")+'</div>'+
@@ -59,7 +60,8 @@ function flashPanel(){
     balls(f.balls)+flashStamp(f)+btn("查看系统与个人对比","page:6","link"));
 }
 function flashStamp(f){
-  return cap('<a href="https://api.macaumarksix.com/api/macaujc2.com" target="_blank" rel="noreferrer">第三方当期接口</a> · 来源标注 '+f.opened.slice(0,19).replace("T"," ")+" · 首次获取 "+f.seen.slice(0,19).replace("T"," ")+"（UTC+8）");
+  const url=f.via==="annual"?"https://history.macaumarksix.com/history/macaujc2/y/"+f.day.slice(0,4):"https://api.macaumarksix.com/api/macaujc2.com";
+  return cap('<a href="'+url+'"  target="_blank" rel="noreferrer">'+(f.via==="annual"?"第三方年度接口":"第三方当期接口")+'</a> · 来源标注 '+f.opened.slice(0,19).replace("T"," ")+" · 首次获取 "+f.seen.slice(0,19).replace("T"," ")+"（UTC+8）");
 }
 function verdict(a,b){
   return a===b?"持平":a>b?"系统领先":"个人领先";
@@ -111,17 +113,17 @@ function cashHistory(pairs){
 function duelHistory(){
   if(snapshot)return "";
   const keys=Object.keys(d.duels||{}).sort().reverse();
-  const pairs=keys.map(k=>d.duels[k]).filter(r=>r.paired&&r.system&&r.person).slice(0,60);
+  const pairs=keys.map(k=>({...d.duels[k],issue:k})).filter(r=>r.paired&&r.system&&r.person).slice(0,ultraRange);
   const total=(key,field)=>pairs.reduce((s,r)=>s+Number(r[key][field]),0);
   const n=pairs.length;
   const summary=n?["system","person"].map((key,i)=>{
     const h=total(key,"n");
-    return '<p>'+(i?"个人末版":"系统自动")+"　正码 "+h+"/"+6*n+"（"+(100*h/(6*n)).toFixed(1)+"%） · 特别号 "+total(key,"special")+"/"+n+" 期</p>";
+    return '<p class="ultraScore"><b>'+(i?"个人末版":"系统自动")+'</b>　<span>正码 '+h+"/"+6*n+"（"+(100*h/(6*n)).toFixed(1)+"%）</span><span>特别号 "+total(key,"special")+"/"+n+" 期</span></p>";
   }).join("")+cap("正码命中率"+verdict(total("system","n"),total("person","n"))+" · 特别号命中率"+verdict(total("system","special"),total("person","special"))):cap("等待双方都有事前记录、且经多源核对的开奖。");
   const paid=pairs.filter(r=>r.system.net!=null&&r.person.net!=null);
   const net=k=>paid.reduce((s,r)=>s+BigInt(r[k].net),0n);
   const latest=keys[0];
-  return card('<h2>同期对比 · 最近 '+n+' 期</h2>'+summary+
+  return card('<h2>同期对比 · 最近 '+n+' 期</h2>'+duelTrend(pairs)+summary+
     (paid.length?'<p>同额试算 '+paid.length+' 期 · 系统净额 '+money(net("system"))+' · 个人净额 '+money(net("person"))+'</p>':"")+
     cashHistory(pairs)+cap("只比较同期开奖。实收按同号单式票及已登记到账分币种核算。试算不入账，预判特别号不参与香港单式派彩。")+
     (latest?duel(latest):"")+cap("往期对比可在「开奖记录 → 详情」查看。"));
