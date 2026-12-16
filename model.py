@@ -75,16 +75,18 @@ def run(rows, upcoming, config, limit=200, gap=0):
     recent = []
     # Include 24 warm-up forecasts before the evaluation period.
     for i in range(
-        max(w + gap, len(rows) - limit - 24), len(rows) + int(bool(upcoming))
+        max(w + gap, len(rows) - limit - 24 - gap), len(rows) + int(bool(upcoming))
     ):
         target = rows[i] if i < len(rows) else upcoming
         end = i if i == len(rows) else i - gap
         hist = rows[end - w : end]
         flat, decay = features(hist)
         weight = 0.5
-        if recent:
+        # During a gap replay the intervening result was not known at forecast time.
+        known = len(recent) - (gap if i < len(rows) else 0)
+        if known > 0:
             # A regularised preference, bounded to [0.25, 0.75].
-            weight = 0.25 + 0.5 / (1 + exp(-sum(recent[-24:]) / 6))
+            weight = 0.25 + 0.5 / (1 + exp(-sum(recent[max(0,known-24):known]) / 6))
         mix = [
             [(1 - weight) * a + weight * b for a, b in zip(x, y)]
             for x, y in zip(flat, decay)
@@ -127,6 +129,7 @@ def run(rows, upcoming, config, limit=200, gap=0):
                 id=target["id"],
                 picks=picks,
                 scores=scores,
+                weight=round(weight * 100, 2),
                 rank=rank,
                 specialRank=special_rank,
             )

@@ -6,7 +6,7 @@ from datetime import datetime
 import qrcode
 import auditfeed
 import source, model, ledger, schedule, json, intelligence, settlement
-import drawlive, ultra, longrun
+import drawlive, ultra, longrun, tomorrow
 from engine import iso
 from scanlogin import ScanLogin
 
@@ -556,6 +556,7 @@ class Accounts:
         u = self.users[name]
         data = regional.view(name)
         data["integrity"] = ultra.dashboard(data)
+        data["tomorrow"] = tomorrow.view(regional.profile(name),data,source.now())
         data["longrun"] = longrun.current(regional)
         data["review"] = longrun.personal(data)
         data["accuracy"] = ultra.assessments(data)

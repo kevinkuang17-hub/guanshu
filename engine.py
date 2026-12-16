@@ -4,7 +4,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 import auditfeed, ledger, maxcheck
-import drawlive
+import drawlive, tomorrow
 import model, source, schedule, intelligence, rolling, settlement
 
 
@@ -152,6 +152,7 @@ class Engine:
     def step(self, t):
         for p, enabled in self.profiles():
             if enabled:
+                tomorrow.prepare(p,self.d,t)
                 self.step_one(t, p)
 
     def step_one(self, t, pf):
@@ -426,12 +427,12 @@ class Engine:
                 with self.mu:
                     prior_phase = self.d.get("salePhase")
                     before = sum(
-                        len(p["records"]) + len(p["drafts"]) for p, _ in self.profiles()
+                        len(p["records"]) + len(p["drafts"]) + sum(map(len,p.get("tomorrow",{}).values())) for p, _ in self.profiles()
                     )
                     self.step(source.now())
                     if (
                         sum(
-                            len(p["records"]) + len(p["drafts"])
+                            len(p["records"]) + len(p["drafts"]) + sum(map(len,p.get("tomorrow",{}).values()))
                             for p, _ in self.profiles()
                         )
                         != before or prior_phase != self.d.get("salePhase")

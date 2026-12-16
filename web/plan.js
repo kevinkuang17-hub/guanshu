@@ -293,3 +293,38 @@ function earlyView(id, provisional) {
     )
   );
 }
+
+function tomorrowPanel(){
+  const x=d.tomorrow;
+  if(snapshot||!x)return "";
+  const v=x.versions.at(-1), stats=x.replay;
+  const title=row('<h2>明日预判 · '+x.day+'</h2>',tag(x.target?'第 '+x.target.id+' 期':'日程待确认'));
+  let content="";
+  if(!v){
+    const msg=x.paused?"当前资料异常，暂停生成。":!reg&&!x.target?
+      (d.issue?"已知下一期开奖日为 "+d.issue.day+"，尚无明日开奖日程。":"尚无明日开奖日程。"):
+      "等待有效日程和历史数据同步，系统将自动生成。";
+    content=cap(msg);
+  }else{
+    const version=(p)=>'<div class="tomorrowVersion"><b>'+(p.gap?"今晚开奖前 · 隔期首版":reg?"今晚结果入库后":"按已公布日程")+'</b>'+
+      balls(p.numbers)+cap("生成 "+fmt(p.time)+" · 数据截至 "+p.through+"（"+p.last+"） · "+modes[p.config.mode]+" "+p.config.window+" 期")+'</div>';
+    content=(x.paused?'<p class="warn">同步异常，以下为已保存的记录。</p>':"")+version(v);
+    if(x.versions.length>1)content+='<details><summary>查看今晚开奖前的首版</summary>'+version(x.versions[0])+'</details>';
+    if(stats?.size)content+=cap("相同提前量回测 · 最近 "+stats.size+" 个有效期次中，"+stats.one+" 期至少中 1 个正码（"+stats.rate.toFixed(2)+"%），正码命中占比 "+studyRate(stats.hits,stats.size*6)+"。");
+    content+=cap((reg?"明日期号按第三方每日序列推算。":"香港时间 UTC+8。")+"同一期不同版本分开评分，不合并命中。历史表现不能保证下一期结果。");
+  }
+  return '<section class="card panel tomorrow">'+title+content+
+    '<details><summary>明日预判 · 实测记录</summary>'+tomorrowHistory(x)+'</details></section>';
+}
+function tomorrowHistory(x){
+  if(!x.history.length)return cap("等待首期预判完成开奖核对。历史回测不计入实测。");
+  return [1,0].map(g=>{
+    const a=x.scored[g],b=x.comparison[g];
+    if(!a.size)return "";
+    return '<h3>'+(g?"隔一期":"直接下一期")+' · '+a.size+' 期</h3>'+
+      cap("至少中 1 个正码 "+a.one+" 期（"+a.rate.toFixed(2)+"%） · 正码命中 "+a.hits+" / "+a.size*6+" · 特别号命中 "+a.special+" 期")+
+      (b.size===a.size?cap((g?"隔期双目标":"60 期加权")+"观察 · 至少中 1 个正码 "+b.one+" 期（"+b.rate.toFixed(2)+"%）"):"");
+  }).join("")+x.history.map(v=>'<details><summary>'+v.day+' · '+(v.gap?"隔期":"下一期")+' · '+hit(v.score)+'</summary>'+
+    cap("生成 "+fmt(v.time))+balls(v.numbers)+cap("实际开奖")+balls(v.actual)+
+    (v.observer?cap((v.gap?"隔期双目标":"60 期加权")+"观察 · "+modes[v.observerMode]+" "+v.observerWindow+" 期")+balls(v.observer):"")+'</details>').join("");
+}

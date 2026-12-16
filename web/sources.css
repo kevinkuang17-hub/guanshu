@@ -228,3 +228,12 @@
 .longPeriod{padding:12px 0;border-top:1px solid #dfebe9}
 .longPeriod summary{cursor:pointer;color:#075e51;font-weight:600}
 @media(max-width:480px){.longGrid{font-size:12px}.longGrid>*{padding:10px 1px}.labTools .seg button{flex:auto}}
+.tomorrow{margin:14px 0;background:linear-gradient(116deg,#f1faf6,white 78%);border-color:#bddfd4}
+.tomorrow>.row{gap:8px;flex-wrap:wrap}
+.tomorrowVersion{padding:12px 0}
+.tomorrowVersion>b{font-size:14px;color:#166959}
+.tomorrow .balls{gap:clamp(3px,1.5vw,14px);margin:10px 0;flex-wrap:wrap}
+.tomorrow .ball{font-size:clamp(14px,3.5vw,20px);width:clamp(25px,9vw,48px);height:clamp(25px,9vw,48px)}
+.tomorrow details{margin-top:12px;border-top:1px solid #dcebe7;padding-top:12px}
+.tomorrow summary{cursor:pointer;font-weight:600;color:#17634f}
+@media(max-width:420px){.tomorrow .balls{gap:4px}.tomorrow .ball{width:clamp(23px,8vw,32px);height:clamp(23px,8vw,32px)}}

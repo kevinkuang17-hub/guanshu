@@ -180,7 +180,7 @@ function render() {
         (d.records?.[d.issue.id]?.picks ? '系统预判已保存。' : '尚无已锁定的系统预判。') + '</div>';
     else if (reg && d.salePhase === "locked" && !d.duels?.[d.issue?.id]?.flash)
       s += '<div class="warn">本期已停售，预判及购票记录已锁定，等待开奖核对。</div>';
-    if (!page) s += timePanel() + flashPanel() + maxStrip() + screened(planPanel() + limitPanel(true),"预算与本月支出") + labLink();
+    if (!page) s += timePanel() + flashPanel() + maxStrip() + screened(tomorrowPanel() + planPanel() + limitPanel(true),"明日预判、预算与本月支出") + labLink();
     if (d.error)
       s +=
         '<div class="warn">' +

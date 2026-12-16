@@ -19,7 +19,8 @@ def delay(t, seconds):
     at = review_at(t)
     if t >= at:
         at += timedelta(days=1)
-    return min(seconds, (at - t).total_seconds())
+    midnight = review_at(t).replace(hour=0) + timedelta(days=1)
+    return min(seconds, (at - t).total_seconds(), (midnight - t).total_seconds())
 
 
 def opening(n, stamp):
