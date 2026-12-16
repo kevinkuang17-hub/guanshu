@@ -33,13 +33,13 @@ if [[ $# == 2 ]]; then
   cert=$1; key=$2
 elif [[ $# == 0 ]]; then
   cert=
-  for dir in "$PWD/tls" "/etc/letsencrypt/live/$host" /etc/letsencrypt/live/aikstar.com /root; do
+  for dir in /etc/letsencrypt/live/guanshu-origin-18765 "$PWD/tls" "/etc/letsencrypt/live/$host" /etc/letsencrypt/live/aikstar.com /root; do
     if [[ -s $dir/fullchain.pem && -s $dir/privkey.pem ]] &&
        openssl x509 -in "$dir/fullchain.pem" -noout -checkhost "$host" 2>/dev/null | grep -q 'does match'; then
       cert=$dir/fullchain.pem; key=$dir/privkey.pem; break
     fi
   done
-  [[ -n $cert ]] || die "未发现匹配证书。请执行 bash origin18765.sh /证书绝对路径 /私钥绝对路径"
+  [[ -n $cert ]] || die "未发现匹配证书。自动申请请执行 bash cert18765.sh。已有证书请执行 bash origin18765.sh /证书绝对路径 /私钥绝对路径"
 else die '请同时提供证书链和私钥的绝对路径'; fi
 for path in "$cert" "$key"; do
   [[ $path =~ ^/[a-zA-Z0-9_./+-]+$ && -s $path ]] || die '证书路径无效'

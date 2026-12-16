@@ -59,3 +59,24 @@ bash origin18765.sh
 ```
 
 应用将短暂重建，登录会话及未使用的初始化地址将失效。脚本在 .env 中选择 compose.origin.yaml，不启动 Tunnel。此方式升级使用 git pull --ff-only、docker compose build app、bash origin18765.sh，请跳过上文 Tunnel 命令。用 curl -fsS https://guanshu.aikstar.com/public 验证公网入口。
+
+### 自动申请及续约源站证书
+
+已停止 Tunnel 的 18765 方案可在 Debian/Ubuntu 的 systemd 主机上直接运行下列命令。要求使用系统包版 Certbot。服务端可出站访问 Cloudflare API 与 Let’s Encrypt。首次签发后会执行 origin18765.sh，短暂重建应用。日常续约只重载 Nginx。
+
+```bash
+cd /opt/guanshu
+git pull --ff-only
+bash cert18765.sh
+```
+
+在 Cloudflare 个人资料 → API 令牌 → 创建令牌中选择编辑区域 DNS 模板。保留区域 DNS 编辑权限，仅授权 aikstar.com。使用 DNS-01 验证，无需开放 80、443 或暂停橙云。仅在服务器的隐藏输入中粘贴令牌，不要用 Tunnel 令牌或 Global API Key。令牌可修改授权域的 DNS，请保护好服务器。输入联系邮箱、确认订户协议。凭据保存在 /etc/letsencrypt/guanshu-18765/cloudflare.ini，权限 600，自动续约需要保留有效凭据。更换令牌使用 bash cert18765.sh rotate，然后执行续约演练。切勿公开凭据文件。
+
+证书名称为 guanshu-origin-18765。certbot.timer 定时检查续约条件，实际成功续约后通过专属 deploy hook 校验 Nginx 配置并重载。续约演练使用 Let’s Encrypt 测试环境，并在成功后单独运行本地重载钩子，不替换正式证书。
+
+```bash
+bash cert18765.sh test
+systemctl list-timers --all certbot.timer
+journalctl -u certbot.service -n 40 --no-pager
+curl -fsS https://guanshu.aikstar.com/public
+```
