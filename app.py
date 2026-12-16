@@ -65,6 +65,7 @@ def html(snapshot=None):
                     "pro",
                     "fields",
                     "insights",
+                    "scan",
                     "features",
                     "main",
                 )
@@ -74,6 +75,8 @@ def html(snapshot=None):
 
 
 STATIC = {
+    "/jsQR.min.js": "application/javascript",
+    "/jsQR.LICENSE": "text/plain",
     "/manifest.webmanifest": "application/manifest+json",
     "/sw.js": "application/javascript",
     **{f"/icons/{n}.png": "image/png" for n in (180, 192, 512)},
@@ -176,10 +179,10 @@ class Application:
                 ("X-Content-Type-Options", "nosniff"),
                 ("Referrer-Policy", "no-referrer"),
                 ("X-Frame-Options", "DENY"),
-                ("Permissions-Policy", "camera=(), microphone=(), geolocation=()"),
+                ("Permissions-Policy", ("camera=(self)" if path == "/" else "camera=()") + ", microphone=(), geolocation=()"),
                 (
                     "Content-Security-Policy",
-                    f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+                    f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; manifest-src 'self'; worker-src 'self'; media-src 'self' blob:; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
                     if ctype == "text/html"
                     else "default-src 'none'; connect-src 'self'; frame-ancestors 'none'",
                 ),
@@ -253,6 +256,7 @@ class Application:
                     env.get("HTTP_X_ACTIVITY") == "1",
                     env.get("HTTP_X_MARKET", "HK"),
                     env.get("HTTP_X_REVISION", ""),
+                    agent=env.get("HTTP_USER_AGENT", "")[:512],
                 )
             finally:
                 if guarded:

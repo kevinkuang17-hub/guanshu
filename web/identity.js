@@ -128,6 +128,8 @@ function authBox(title, sub, s, login=false) {
     (login?'<div class="loginFrame">'+loginPanel()+cardBody+'</div>':cardBody)+
     rights()+'</main>';
   if(login) loginTools();
+  const qrButton=$("#useQR");
+  if(qrButton)qrButton.onclick=desktopQR;
 }
 function showAuth(mode = "login", msg = "") {
   formMode = mode;
@@ -186,7 +188,7 @@ function showAuth(mode = "login", msg = "") {
       (setup
         ? ""
         : login
-          ? row(
+          ? '<button type="button" id="useQR" class="wide outline">'+scanIcon()+'手机扫码登录</button>'+row(
               btn("激活新用户", "auth:join", "link"),
               btn("无法使用验证器", "auth:recover", "link"),
             )
@@ -384,7 +386,7 @@ function security() {
         securityTable(
           ["会话编号", "登录时间", "最近操作", ""],
           d.sessions.map((x) => [
-            safe(x.id),
+            safe(x.id) + (x.scanned ? " · 扫码" : ""),
             fmt(x.created),
             fmt(x.active),
             x.here

@@ -114,8 +114,9 @@ function render() {
       .join("") +
     '</nav><div class="tools"><div class="label">' +
     ico("shield") +
-    (snapshot ? "离线演示" : privateMode ? "隐身中" : safe(d.me.personal?.includes("alias") ? d.me.alias : d.me.name)) +
+    (snapshot ? "离线演示" : privateMode ? "隐身中" : safe(timedPrivacy() || d.me.personal?.includes("alias") ? d.me.alias : d.me.name)) +
     "</div>" +
+    (token && !snapshot && d.me.canScan ? '<button type="button" id="phoneScan" aria-label="扫一扫" title="扫一扫">'+scanIcon()+'<span>扫一扫</span></button>' : "") +
     (token && !snapshot ? '<a class="mobileInstall" href="/install" target="_blank" rel="noopener noreferrer" title="手机安装中心" aria-label="手机安装中心"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 6v8m-3-3 3 3 3-3m-4 7h2"/></svg><span>手机安装</span></a>' : "") +
     btn(ico("tune") + "<span>偏好</span>", "settings").replace(
       "<button",
@@ -166,7 +167,7 @@ function render() {
       ? card(
           "<h2>隐身中</h2><p>已隐藏账户、成员与安全记录。点击右上角「显示」可恢复。</p>",
         )
-      : security();
+      : screened(security(),"账户与安全记录");
   else {
     if (reg)
       s +=
@@ -179,7 +180,7 @@ function render() {
         (d.records?.[d.issue.id]?.picks ? '系统预判已保存。' : '尚无已锁定的系统预判。') + '</div>';
     else if (reg && d.salePhase === "locked")
       s += '<div class="warn">本期已停售，预判及购票记录已锁定，等待开奖核对。</div>';
-    if (!page) s += timePanel() + planPanel() + limitPanel(true) + labLink();
+    if (!page) s += timePanel() + screened(planPanel() + limitPanel(true),"预算与本月支出") + labLink();
     if (d.error)
       s +=
         '<div class="warn">' +
@@ -203,8 +204,8 @@ function render() {
     if (page === 3 && d.alerts?.length && !snapshot)
       sessionStorage.setItem("seen24" + reg, d.alerts[0].at);
     if (page === 7) s += labPage();
-    else if (page === 4) s += limitPanel(false) + book();
-    else if (page === 6) s += forecastPage();
+    else if (page === 4) s += screened(limitPanel(false) + book(),"私人账本");
+    else if (page === 6) s += screened(forecastPage(),"个人预判记录");
     else if (!d.rows.length && page !== 3)
       s += card(
         '<div class="center"><h2>正在等待首次同步</h2><p>需要联网读取历史、近期结果及日程。系统会自动重试，完成后此处会显示预判。</p>' +
@@ -230,7 +231,9 @@ function render() {
     else s += sourceCenter() + diagnostics() + logs();
   }
   app.innerHTML = head + "<main>" + s + rights() + "</main>" + mark();
+  if($("#peekAction"))$("#peekAction").onclick=()=>peekEnd?endPeek():beginPeek();
   applyPermissions();
+  if($("#phoneScan"))$("#phoneScan").onclick=phoneScan;
   readChart();
   initTrace();
 }
@@ -753,6 +756,7 @@ function logs() {
   );
 }
 function openBox(title, s) {
+  modal.classList.remove("timedDialog");
   modal.innerHTML =
     row("<h2>" + title + "</h2>", btn(ico("close"), "close")) + s;
   if (d && guardOn("watermark"))
@@ -762,6 +766,7 @@ function openBox(title, s) {
         safe(watermarkText()) +
         "</div>",
     );
+  protectDialog();
   if (!modal.open) modal.showModal();
 }
 function prefs() {

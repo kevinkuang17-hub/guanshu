@@ -2,7 +2,7 @@ const grants = {
   forecast:"编辑个人预判", ledger:"编辑账本及收款", budget:"设置预算和限额",
   preferences:"调整策略和币种", export:"导出个人数据"
 };
-const guardLabels = {watermark:"账号水印", shield:"防偷窥遮屏", capture:"截屏防护（有限）"};
+const guardLabels = {watermark:"账号水印", shield:"防偷窥遮屏", capture:"苹果限时查看与打印保护"};
 function permitted(key) {
   return !d?.me?.permissions || d.me.permissions.includes(key);
 }
@@ -26,12 +26,12 @@ function checks(title, name, labels, selected) {
 }
 function guardFields(user) {
   return checks("屏幕保护","guards",guardLabels,user.guards)+
-    cap("水印显示随机编号和时间。切后台或闲置 60 秒遮屏。截屏防护隐藏打印内容并响应部分截图快捷键，无法禁止系统截图或录屏。");
+    cap("iPhone / iPad 默认遮挡账本、个人预判、预算与账户页，每次显示 15 秒。网页不能阻止系统截图或录屏，显示期间仍可被截取。其他平台隐藏打印内容并响应部分截图快捷键。");
 }
 function accountFields(op, target) {
   if(op==="privacy"){
     const optional=Object.fromEntries(Object.entries(guardLabels).filter(([key])=>!d.me.guards.includes(key)));
-    return checks("个人隐私","personal",{alias:"用编号代替用户名",hidden:"登录后默认隐身",...optional},d.me.personal)+
+    return checks("个人隐私","personal",{alias:"用编号代替用户名",hidden:"登录后默认隐身",timed:"全平台限时查看",...optional},d.me.personal)+
       cap("默认隐身从下次登录生效，可点顶部「显示」恢复。隐身隐藏金额和账号，保留号码。")+
       cap("账号强制保护："+(d.me.guards.map(k=>guardLabels[k]).join("、")||"无")+"。网页无法禁止系统截图。");
   }

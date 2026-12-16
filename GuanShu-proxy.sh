@@ -16,8 +16,8 @@ tunnel)
     echo "检测到自定义 Compose 配置，保留原文件，请先核对。"; exit 1
   fi
   mode=start
-  if ! docker image inspect guanshu-app:2.8.6 cloudflare/cloudflared:2026.12.0 >/dev/null 2>&1; then
-    if [[ -f GuanShu-2.8.6-images-amd64.tar.xz ]]; then mode=offline; else mode=build; fi
+  if ! docker image inspect guanshu-app:2.8.7 cloudflare/cloudflared:2026.12.0 >/dev/null 2>&1; then
+    if [[ -f GuanShu-2.8.7-images-amd64.tar.xz ]]; then mode=offline; else mode=build; fi
   fi
   bash deploy.sh "$mode"
   if [[ -f .env ]] && grep -qxF 'COMPOSE_FILE=compose.yaml:compose.nginx.yaml' .env; then

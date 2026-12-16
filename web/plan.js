@@ -56,7 +56,7 @@ function planPanel() {
   const key = [reg, n?.id, locked?.time, b?.currency, b?.total].join("/");
   if (n && key !== notified) {
     notified = key;
-    if (!snapshot) toast("第 " + n.id + " 期预判已生成 · 预计投入 " + cost);
+    if (!snapshot && !timedPrivacy()) toast("第 " + n.id + " 期预判已生成 · 预计投入 " + cost);
   }
   return (
     '<section class="plan" aria-live="polite"><div><small>' +
@@ -197,7 +197,7 @@ async function saveBudget(b) {
   toast(
     b.clear
       ? "预算已清除"
-      : "预计投入 " +
+      : timedPrivacy() ? "预算已更新" : "预计投入 " +
           money(d.budgets[d.currency].total, d.currency) +
           " · 未计入支出",
   );

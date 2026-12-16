@@ -30,7 +30,7 @@ class FixedOrigin(HTTPRedirectHandler):
 def fetch(key):
     req = Request(
         ROOT + (MO_FEEDS[key] if key in MO_FEEDS else FEEDS[key]),
-        headers={"User-Agent": "GuanShu-Private/2.8.6"},
+        headers={"User-Agent": "GuanShu-Private/2.8.7"},
     )
     with build_opener(FixedOrigin()).open(req, timeout=12) as resp:
         data = resp.read(2500001)

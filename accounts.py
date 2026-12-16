@@ -7,6 +7,7 @@ import qrcode
 import auditfeed
 import source, model, ledger, schedule, json, intelligence, settlement
 from engine import iso
+from scanlogin import ScanLogin
 
 
 def digest(value):
@@ -154,6 +155,7 @@ class Accounts:
         self.boot = secrets.token_urlsafe(32) if not self.users else ""
         self.pending = {}
         self.sessions = {}
+        self.scan_login = ScanLogin()
         self.fail = e.d.setdefault("authFailures", {})
         self.dummy = makepw(secrets.token_urlsafe(24))
 
@@ -229,16 +231,17 @@ class Accounts:
         return dict(minutes=user.get("idle", 15), remaining=max(0, s["until"] - now),
                     inactive=max(0, now - s["active"]))
 
-    def session(self, who):
+    def session(self, who, delegated=False):
         token = secrets.token_urlsafe(32)
         self.sessions[digest(token)] = dict(
             name=who,
             public=secrets.token_hex(5),
+            delegated=delegated,
             created=time.time(),
             active=time.time(),
             until=time.time() + self.users[who].get("hours", 12) * 3600,
         )
-        if self.fail.pop(digest(who), None) is not None:
+        if not delegated and self.fail.pop(digest(who), None) is not None:
             self.e.save()
         return token
 
@@ -396,7 +399,7 @@ class Accounts:
         self.e.save()
         if op == "privacy":
             flags = b.get("personal")
-            if not isinstance(flags, list) or any(k not in (*GUARDS, "alias", "hidden") for k in flags):
+            if not isinstance(flags, list) or any(k not in (*GUARDS, "alias", "hidden", "timed") for k in flags):
                 raise ValueError("隐私设置无效")
             u["personal"] = sorted(set(flags))
             self.event(name, "更新个人隐私设置")
@@ -558,6 +561,7 @@ class Accounts:
                 name=name,
                 admin=u["admin"],
                 readonly=u.get("readonly", False),
+                canScan=not self.sessions.get(digest(token), {}).get("delegated", False),
                 personal=u.get("personal", []),
                 **access_info(u),
                 created=u["created"],
@@ -573,6 +577,7 @@ class Accounts:
                 dict(
                     id=s["public"],
                     here=k == digest(token),
+                    scanned=s.get("delegated",False),
                     created=iso(datetime.fromtimestamp(s["created"], source.HK)),
                     active=iso(datetime.fromtimestamp(s["active"], source.HK)),
                 )
@@ -596,11 +601,13 @@ class Accounts:
             ]
         return data
 
-    def route(self, path, b, token, active=False, market="HK", revision=""):
+    def route(self, path, b, token, active=False, market="HK", revision="", agent=""):
         if market not in ("HK", "MO"):
             raise ValueError("地区无效")
         regional = self.mo if market == "MO" else self.e
         with self.e.mu:
+            if path.startswith("/qr/"):
+                return self.scan_login.route(self, path, b, token, agent)
             if path == "/public":
                 return {"setup": not self.users}
             if path == "/enroll":

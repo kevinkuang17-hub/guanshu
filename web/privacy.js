@@ -1,11 +1,15 @@
 let privateMode = false, screenOwner = "", curtain;
 function resetScreen(){
+  endPeek();peekPage="";
   if(curtain?.open) curtain.close();
   privateMode=false;
   screenOwner="";
   document.documentElement.classList.remove("protectPrint");
 }
 function prepareScreen(){
+  const nextPage=[d?.me?.alias,page,reg].join("/");
+  if(peekPage!==nextPage || !timedPrivacy() || Date.now()>=peekEnd)endPeek();
+  peekPage=nextPage;
   const id=d?.me?.alias;
   if(id && screenOwner!==id){
     screenOwner=id;
@@ -24,6 +28,7 @@ function mark(){
     ("<span>观数 · "+safe(watermarkText())+"</span>").repeat(72)+"</div>";
 }
 function coverScreen(capture=false){
+  if(timedPrivacy())endPeek();
   if(!token || curtain.open || (d && !guardOn(capture?"capture":"shield")))return;
   curtain.showModal();
 }
@@ -40,7 +45,7 @@ function initScreen(){
     catch {curtain.querySelector("[role=status]").textContent="无法验证当前会话，请重试。";}
   };
   curtain.querySelector(".outline").onclick=()=>moreAction("logout");
-  modal.addEventListener("close",()=>{if(!modal.open)modal.replaceChildren();});
+  modal.addEventListener("close",()=>{if(!modal.open){stopCamera();if(modal.classList.contains("timedDialog"))endPeek();modal.replaceChildren();modal.classList.remove("timedDialog");}});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)coverScreen();});
   window.addEventListener("pagehide",()=>coverScreen());
   window.addEventListener("blur",()=>{
@@ -63,7 +68,7 @@ function initScreen(){
 }
 function rights() {
   return (
-    '<footer class="rights"><div>© 2026 观数 GUANSHU V2.8.6　·　软件版权归相应权利人所有</div><div>仅限成年人个人研究　·　历史数据无法保证未来命中</div><div>数据 © marksixdata、XINAO（CC BY 4.0）及各自权利人</div>' +
+    '<footer class="rights"><div>© 2026 观数 GUANSHU V2.8.7　·　软件版权归相应权利人所有</div><div>仅限成年人个人研究　·　历史数据无法保证未来命中</div><div>数据 © marksixdata、XINAO（CC BY 4.0）及各自权利人</div>' +
     btn("隐私与数据", "privacy", "link") +
     (d ? btn("来源与授权", "about", "link") : "") +
     "</footer>"
@@ -91,4 +96,51 @@ function downloadOwn(data) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   toast("已生成个人明文存档，请妥善保管");
+}
+
+// iOS gives websites no event before a hardware screenshot. Limit what is visible.
+const appleTouch = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+let peekEnd=0, peekTimer, peekPage="";
+function timedPrivacy(){
+  return !!token && !!d && ((appleTouch && guardOn("capture")) || d.me?.personal?.includes("timed"));
+}
+function endPeek(){
+  clearInterval(peekTimer);
+  peekEnd=0;
+  document.documentElement.classList.remove("viewUnlocked");
+  const label=document.getElementById("peekAction");
+  if(label)label.textContent="查看 15 秒";
+  if(timedPrivacy()){
+    const notice=document.getElementById("toast");
+    if(notice)notice.textContent="";
+  }
+}
+function beginPeek(){
+  endPeek();
+  peekEnd=Date.now()+15000;
+  document.documentElement.classList.add("viewUnlocked");
+  function countdown(){
+    const left=Math.ceil((peekEnd-Date.now())/1000);
+    if(left<=0){endPeek();return;}
+    const label=document.getElementById("peekAction");
+    if(label)label.textContent="立即隐藏 · "+left+" 秒";
+    const hint=document.getElementById("peekTime");
+    if(hint)hint.textContent=left+" 秒后遮挡";
+  }
+  countdown();
+  peekTimer=setInterval(countdown,250);
+}
+function screened(content,title){
+  if(!timedPrivacy())return content;
+  return '<section class="privacyBar"><div><b>'+title+'</b><small>限时查看期间仍可截图，请留意周围环境。</small></div>'+
+    '<button type="button" class="outline" id="peekAction">'+(peekEnd?"立即隐藏":"查看 15 秒")+'</button></section>'+
+    '<div class="personalView">'+content+'</div>';
+}
+function protectDialog(){
+  if(!timedPrivacy() || ![0,4,5,6].includes(page) || modal.querySelector("#cameraBox,.scanReview"))return;
+  modal.classList.add("timedDialog");
+  modal.insertAdjacentHTML("beforeend",'<div class="peekCurtain"><h2>内容已遮挡</h2><p>继续查看时，系统截图仍可保存画面。</p><button type="button" class="btn wide">继续查看 15 秒</button><button type="button" class="outline wide" data-act="close">关闭</button></div><div id="peekTime"></div>');
+  modal.querySelector(".peekCurtain .btn").onclick=beginPeek;
+  beginPeek();
 }
