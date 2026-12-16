@@ -45,3 +45,17 @@ docker compose ps
 ```
 
 勿提交用户数据、签名证书、恢复码、令牌或备份。不要执行 docker compose down -v。其他反代选项见《快速部署.md》。
+
+## 已停止 Tunnel，使用 Cloudflare 源站端口重写 18765
+
+适用于现有默认项目 guanshu 和数据卷 guanshu_data。确认 DNS 橙云指向服务器，源站规则仅将本站的回源端口改为 18765，SSL/TLS 使用完全（严格），边缘强制 HTTPS。仅允许 Cloudflare 官方回源网段访问 TCP 18765。不要对公网开放 18766。Nginx 需要 systemd 管理，且包含 /etc/nginx/conf.d/*.conf。证书应由可信机构或 Cloudflare Origin CA 签发并覆盖本站域名。不要向 Git 提交证书或私钥。
+
+在服务器本地准备 tls/fullchain.pem、tls/privkey.pem，或使用现有匹配证书。脚本还会检查 /etc/letsencrypt/live 下的本站及父域名目录、/root。也可以在脚本后依次传入证书链与私钥的绝对路径。
+
+```bash
+cd /opt/guanshu
+git pull --ff-only
+bash origin18765.sh
+```
+
+应用将短暂重建，登录会话及未使用的初始化地址将失效。脚本在 .env 中选择 compose.origin.yaml，不启动 Tunnel。此方式升级使用 git pull --ff-only、docker compose build app、bash origin18765.sh，请跳过上文 Tunnel 命令。用 curl -fsS https://guanshu.aikstar.com/public 验证公网入口。
