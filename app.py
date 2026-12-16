@@ -91,7 +91,9 @@ class Application:
             p: ((self.web / p[1:]).read_bytes(), mime) for p, mime in STATIC.items()
         }
         self.template = html()
-        self.signed = None
+        self.profile_path = profile_path if self.remote else None
+        self.clip_lock = threading.Lock()
+        self.clip_cache = (None, 0, None)
         self.setup = engine.root / "first-login.txt"
         if self.remote:
             self.files.update(
@@ -108,15 +110,27 @@ class Application:
                 qr_bytes(self.origin + "/install"),
                 "image/svg+xml",
             )
-            if profile_path:
-                try:
-                    raw = profile_path.read_bytes()
-                    verify(raw, self.origin)
-                    self.signed = raw
-                except FileNotFoundError:
-                    pass
-                except (ValueError, OSError, RuntimeError, TimeoutExpired):
-                    print("未启用描述文件下载，请检查签名和域名。", flush=True)
+
+    def verified_clip(self, fresh=False):
+        import time
+        if not self.profile_path:
+            return None
+        with self.clip_lock:
+            try:
+                st = self.profile_path.stat()
+                revision = (st.st_ino, st.st_mtime_ns, st.st_size)
+                old, until, data = self.clip_cache
+                now = time.monotonic()
+                if not fresh and old == revision and now < until:
+                    return data
+                with self.profile_path.open("rb") as f:
+                    raw = f.read(512001)
+                verify(raw, self.origin)
+                self.clip_cache = (revision, now + 60, raw)
+                return raw
+            except (ValueError, OSError, RuntimeError, TimeoutExpired):
+                self.clip_cache = (None, 0, None)
+                return None
 
     def setup_link(self):
         return (
@@ -125,9 +139,15 @@ class Application:
 
     def install(self):
         page = (self.web / "install.html").read_text("utf-8")
-        info = "<small>本站未启用描述文件，可通过 Safari 添加。</small>"
-        if self.signed:
-            info = '<a class="primary" href="/guanshu.mobileconfig">下载签名描述文件</a><p>仅添加可移除的网页图标。下载后请在 8 分钟内打开「设置 → 已下载描述文件」，核对签名者和网址并手动确认安装。若显示未验证，请取消。</p>'
+        info = '<p class="note">暂未提供有效的签名描述文件。请使用下方 Safari 方式。</p>'
+        if self.verified_clip():
+            info = """<p class="badge">已签名 · 可移除的网页图标</p>
+<a id="profile" class="primary" href="/guanshu.mobileconfig">下载 iOS 安装描述文件</a>
+<h2>在 Safari 中安装</h2>
+<ol><li>点击上方按钮，在下载提示中点「允许」。</li>
+<li>在 8 分钟内打开「设置」→「已下载描述文件」。也可在「通用」→「VPN 与设备管理」中查看。</li>
+<li>核对观数、guanshu.aikstar.com 和签名状态，点「安装」。若显示未验证，请取消并使用下方方式。</li></ol>
+<small>只添加观数网页图标，不配置 VPN、设备管理或根证书。</small>""".replace("guanshu.aikstar.com", self.host)
         if not self.remote:
             page = page.replace('class="installer"', 'class="installer local"')
             page = page.replace(' src="/install.png"', '')
@@ -185,20 +205,18 @@ class Application:
                 return emit(200, *self.files[path])
             if path in ("/install", "/install/android", "/install/ios"):
                 return emit(200, self.install(), "text/html")
-            if path == "/guanshu.mobileconfig" and self.signed:
-                try:
-                    verify(self.signed, self.origin)
-                except Exception:
-                    self.signed = None
-                    return emit(410, {})
+            if path == "/guanshu.mobileconfig":
+                clip = self.verified_clip(fresh=True)
+                if not clip:
+                    return emit(404, {})
                 return emit(
                     200,
-                    self.signed,
+                    clip,
                     "application/x-apple-aspen-config",
                     [
                         (
                             "Content-Disposition",
-                            'attachment; filename="guanshu.mobileconfig"',
+                            'inline; filename="guanshu.mobileconfig"',
                         )
                     ],
                 )

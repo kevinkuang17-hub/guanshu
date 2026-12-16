@@ -42,6 +42,22 @@ footer{text-align:center;font-size:13px;padding:0 0 calc(22px + env(safe-area-in
 .local .grid,.device .grid{grid-template-columns:1fr}
 .device main{max-width:540px}.device #steps{grid-row:1}
 @media(max-width:740px){.grid{grid-template-columns:1fr;gap:14px;margin-top:16px}.wrap{padding:0 14px}article{padding:16px}header .wrap{height:62px}}
+
+.brand{text-align:center;margin:4px 0 0}.brand img{display:block;margin:0 auto 12px;border-radius:22%;box-shadow:0 8px 22px #093f3920}
+.brand strong{font-size:23px}.brand small{display:block;letter-spacing:.08em}
+.badge{color:#076c5b;background:#e3f7ed;border-radius:12px;padding:6px;text-align:center;font-size:14px}
+.primary{width:100%;background:linear-gradient(105deg,#086451,#088477);padding:14px 8px;margin:14px 0 20px;font-size:17px}
+.secondary{text-align:center;display:block}
+details{margin-top:14px;border-top:1px solid #dae6e1;padding-top:12px}
+summary{color:#076c5b;font-weight:600;cursor:pointer}
+.device header,.device #title,.device #intro,.device nav{display:none}
+.device{background:linear-gradient(145deg,#082d34,#0a665c);min-height:100vh}
+.device main{padding-top:calc(18px + env(safe-area-inset-top))}
+.device .grid{margin-top:0}.device footer{color:#e4f7f3}
+.device #steps{border-radius:24px;padding:22px}
+.device #other{background:none;padding:0}
+.device #steps small{font-size:13px}
+@media(max-width:360px){.device #steps{padding:16px}}
 </style>
 </head>
 <body class="installer">
@@ -58,20 +74,20 @@ footer{text-align:center;font-size:13px;padding:0 0 calc(22px + env(safe-area-in
 <button id="copy">复制安装链接</button>
 </article>
 <article id="steps">
+<div class="brand"><img src="/icons/180.png" width="78" height="78" alt=""><strong>观数 · 手机安装</strong><small>GUANSHU PRO　V2.8.4</small></div>
 <nav aria-label="选择手机系统"><button id="android" aria-pressed="true">Android</button><button id="ios" aria-pressed="false">iPhone / iPad</button></nav>
 <p id="inside" class="note" hidden>当前可能是应用内浏览器。请点右上角菜单，选择在系统浏览器打开，或复制下方链接到 Safari / Chrome。</p>
 <section id="androidSteps">
-<h2>用 Chrome 安装</h2>
-<ol><li>在安卓手机上用 Chrome 打开本页。</li><li>点击下方安装按钮，或点右上角 ⋮，选择「添加到主屏幕」。</li><li>选择「安装」或「创建快捷方式」，按提示确认。</li></ol>
-<button hidden id="install" class="primary">安装观数</button>
-<p id="hint" role="status">若浏览器没有显示安装按钮，请使用菜单添加。</p>
+<button id="install" class="primary">查看安卓安装步骤</button>
+<p id="hint" role="status">用 Chrome 打开本页，支持直接安装时会显示安装按钮。</p>
+<details id="androidHelp"><summary>手动添加到主屏幕</summary><ol><li>点击 Chrome 右上角 ⋮。</li><li>选择「添加到主屏幕」，点击「安装」或「创建快捷方式」。</li></ol></details>
 </section>
 <section id="iosSteps">
-<h2>用 Safari 添加</h2>
-<ol><li>在 Safari 中打开下方的观数首页。</li><li>点击「分享」，再选择「添加到主屏幕」。</li><li>如果有「作为网页 App 打开」，请开启，再点「添加」。</li></ol>
 <!--PROFILE-->
+<details id="safariHelp"><summary>用 Safari 添加到主屏幕</summary>
+<ol><li>用 Safari <a href="/">打开观数首页 ↗</a>。</li><li>点「分享」→「添加到主屏幕」。</li><li>如有「作为网页 App 打开」，请开启，再点「添加」。</li></ol></details>
 </section>
-<a href="/" class="primary">打开观数首页</a>
+<a href="/" class="secondary">仅访问网页版 ↗</a>
 <button id="other" hidden>查看二维码和安装链接</button>
 <small>安装的是网页应用。二维码只含安装网址，登录时仍需密码和验证器动态码。</small>
 </article>
@@ -92,10 +108,17 @@ function choose(os){
 }
 choose(apple?'ios':device?'android':location.pathname.endsWith('/ios')?'ios':'android');
 for(const id of ['ios','android']) el(id).onclick=()=>choose(id);
+if(!el('profile'))el('safariHelp').open=true;
 if(device){
   document.body.classList.add('device');
   el('intro').textContent='在这台设备上直接添加，无需再扫码。';
   el('inside').hidden=!inside;
+  if(inside){
+    if(el('profile'))el('profile').hidden=true;
+    el('iosSteps').hidden=true;el('androidSteps').hidden=true;
+    el('inside').textContent='请用右上角菜单在系统浏览器打开，或复制安装链接到 '+(apple?'Safari':'Chrome')+'。';
+    el('inside').after(el('copy'));
+  }
   el('scan').hidden=!inside;
   el('other').hidden=inside;
   el('other').onclick=()=>{el('scan').hidden=false;el('other').hidden=true;el('scan').scrollIntoView({block:'center'})};
@@ -109,12 +132,12 @@ el('copy').onclick=async()=>{
 };
 let promptEvent;
 window.addEventListener('beforeinstallprompt',e=>{
-  e.preventDefault();promptEvent=e;el('install').hidden=false;
+  e.preventDefault();promptEvent=e;el('install').textContent='安装观数';
   el('hint').textContent='可直接安装到本机。';
 });
 el('install').onclick=async()=>{
-  if(!promptEvent)return;
-  const e=promptEvent;promptEvent=null;el('install').hidden=true;
+  if(!promptEvent){el('androidHelp').open=true;return;}
+  const e=promptEvent;promptEvent=null;el('install').textContent='查看安卓安装步骤';
   try{await e.prompt();el('hint').textContent=(await e.userChoice).outcome==='accepted'?'已确认安装。':'已取消，可用浏览器菜单添加。'}
   catch{el('hint').textContent='请从浏览器菜单选择「添加到主屏幕」。'}
 };

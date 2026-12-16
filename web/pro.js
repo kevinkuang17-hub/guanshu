@@ -111,7 +111,7 @@ function labHero() {
         "</h2>" +
         tag(p ? status : "等待") +
         "</div>",
-      muted("PRO　2.8.3"),
+      muted("PRO　2.8.4"),
     ) +
     (p
       ? balls(p.numbers)

@@ -1,4 +1,4 @@
-# 观数 V2.8.3
+# 观数 V2.8.4
 
 个人部署版，适用于香港 Linux 服务器。香港和澳门的研究、历史记录及个人账本分别保存。历史表现不能保证未来命中。澳门数据来自第三方，缺少已核实的官方销售日程。
 
@@ -11,6 +11,14 @@ cd /opt/guanshu && git pull --ff-only && docker compose -f compose.yaml -f compo
 ```
 
 打开[手机安装中心](https://guanshu.aikstar.com/install)或用系统相机扫描[观数安装码](docs/install.png)。此码指向 guanshu.aikstar.com，其他域名请使用自己网站的 /install 页面生成的二维码。iPhone 请用 Safari 分享到主屏幕，安卓请用 Chrome 菜单安装或添加到主屏幕。
+
+### 启用 iPhone 描述文件（可选）
+
+完成上述升级后，在香港源站以 root 执行 `cd /opt/guanshu && bash ios18765.sh`。仅适用于此域名和 cert18765.sh 申请的证书。已有独立描述文件签名的部署应保留原方案，此脚本会替换 deploy/guanshu.mobileconfig。
+
+脚本用宿主机 OpenSSL 和现有域名证书签署只含可移除网页图标的 Web Clip，私钥留在宿主机。应用校验签名、信任链和完整内容后提供下载。Certbot 续约钩子会再次运行签名脚本，需保持应用运行以及 /opt/guanshu 由 root 管理。续约时若应用不可用，恢复后重新运行签名命令。
+
+在 Safari 打开 [iPhone 安装页](https://guanshu.aikstar.com/install/ios)，点下载并允许，在 8 分钟内进入设置确认。CMS 签名不代表 Apple 官方认证，iOS 可能不信任 TLS 证书的签名用途。如显示未验证，请取消，改用 Safari 分享 → 添加到主屏幕。
 
 ## 从 GitHub 部署
 
