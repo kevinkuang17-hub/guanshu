@@ -380,3 +380,10 @@
     margin-right: 4px;
   }
 }
+.tools .mobileInstall{display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;border:1px solid #beded6;border-radius:8px;padding:0 8px;height:37px;text-decoration:none;background:#edf8f5;color:#076d5e}
+.tools .mobileInstall:hover{background:#d5f3e9}
+@media(max-width:1350px) and (min-width:1011px),(max-width:760px){
+ .tools .mobileInstall span{display:none}
+ .tools .mobileInstall{padding:0 6px}
+}
+@media(max-width:420px){.inner .logo>div{display:none}}

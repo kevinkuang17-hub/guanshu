@@ -207,39 +207,26 @@ async function handleForm(f) {
   }
   if (f.id === "manage") {
     if (b.new !== b.repeat) throw Error("两次密码输入不同");
+    const form = new FormData(f);
+    if (["invite","access"].includes(b.op)) b.permissions = form.getAll("permissions");
+    if (["invite","access"].includes(b.op) || (b.op==="idle" && d.me.admin))
+      b.guards = form.getAll("guards");
+    if(b.op==="privacy") b.personal = form.getAll("personal");
     const info = await api("/manage", b);
     if (info.minutes) idleMinutes = info.minutes;
-    modal.close();
+    if (!info.invite && !info.temporary) modal.close();
     if (info.data) return downloadOwn(info.data);
     if (info.logout) {
       forget();
-      return showAuth("login", "已退出所有会话，请重新登录。");
+      return showAuth("login", info.expired?"已达新登录时限，请重新登录。":"已退出所有会话，请重新登录。");
     }
-    await reload();
-    if (info.invite && token && d?.me?.admin) {
-      const name = b.target.toLowerCase();
-      const link = location.origin + "/?join#activate=" + name + "." + info.invite;
-      openBox(
-        "用户已新增 · 待激活",
-        "<p>请将激活链接私下交给 <b>" + safe(name) +
-          "</b>。链接仅显示一次，24 小时内有效。用户打开后自行设置密码并绑定验证器。</p>" +
-          '<code class="secret" id="activationURL">' + safe(link) + '</code>' +
-          '<button class="btn wide" type="button" id="copyActivation">复制激活链接</button>' +
-          '<p>也可在登录页选择「激活新用户」，输入用户名和以下邀请码。</p><code class="secret">' +
-          safe(info.invite) + "</code>",
-      );
-      const copy = modal.querySelector("#copyActivation");
-      copy.onclick = async () => {
-        try {
-          await navigator.clipboard.writeText(link);
-          copy.textContent = "已复制激活链接";
-        } catch { copy.textContent = "请长按或选中上方链接复制"; }
-      };
-      modal.addEventListener("close", () => {
-        if (!modal.open && copy.isConnected) modal.replaceChildren();
-      }, {once:true});
+    if ((info.invite || info.temporary) && token && d?.me?.admin) {
+      showCredentials(b.target.toLowerCase(), info);
+      modal.addEventListener("close", () => {if(token) reload();}, {once:true});
+    } else {
+      await reload();
+      toast("操作完成");
     }
-    else toast("操作完成");
     return;
   }
   if (f.id === "manual") {
@@ -314,7 +301,7 @@ function idle() {
   if (expired || Date.now() - accessTime >= idleMinutes * 60000) {
     const t = token;
     forget();
-    showAuth("login", expired ? "登录已满 12 小时，请重新登录。" : "闲置已达设定时间，请重新登录。");
+    showAuth("login", expired ? "已达最长登录时间，请重新登录。" : "闲置已达设定时间，请重新登录。");
     fetch("/logout", {
       method: "POST",
       headers: {

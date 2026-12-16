@@ -557,3 +557,55 @@ html { scroll-padding-top: calc(86px + env(safe-area-inset-top, 0px)); }
   }
 }
 @media print { #root > header {position:static} }
+.durationGrid,.accessChecks div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.durationGrid .field{min-width:0}
+.accessChecks{border:1px solid #d9e6e3;border-radius:12px;padding:12px;margin:14px 0;min-width:0}
+.accessChecks legend{font-weight:650;padding:0 6px}
+.accessChecks label{display:flex;align-items:center;gap:6px;font-size:13px;min-height:32px}
+.accessChecks input[type=checkbox]{width:18px;height:18px;margin:0;padding:0;accent-color:#087762}
+.accessChecks label:has(:disabled){opacity:.5}
+.credentials{line-height:1.9;text-align:left;margin:12px 0}
+@media(max-width:390px){.accessChecks div{grid-template-columns:1fr}}
+.mark{grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));grid-auto-rows:142px}
+.mark span{opacity:.085;font-size:12px;letter-spacing:.5px;white-space:nowrap}
+#screenCurtain{text-align:center;width:min(88vw,360px);padding:28px}
+#screenCurtain::backdrop{background:#092f34;backdrop-filter:none}
+#screenCurtain p{font-size:14px;color:#4e6868}
+@media print{
+  html.protectPrint body>*{display:none!important}
+  html.protectPrint body::before{content:"观数 · 已启用隐私保护"}
+}
+main.gateway.signin{width:100%;max-width:none;margin:0;padding:36px 20px 18px;background:radial-gradient(ellipse at 22% 35%,#d8ede7,transparent 63%),#f1f6f6;gap:20px}
+.loginFrame{width:min(100%,936px);display:grid;grid-template-columns:46% 54%;background:white;box-shadow:0 18px 80px #123f3716;border-radius:24px;overflow:hidden}
+.welcome{position:relative;display:flex;flex-direction:column;align-items:start;overflow:hidden;padding:42px 36px;color:white;background:radial-gradient(ellipse at 92% 75%,#107c6b,transparent 70%),linear-gradient(140deg,#092a32,#054b48)}
+.wordmark,.safeLine{display:flex;align-items:center;gap:11px}
+.wordmark{font-weight:700;font-size:22px;letter-spacing:1px}
+.wordmark i{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#fff;border-radius:11px;padding:8px}
+.wordmark b{width:8px;height:8px;border-radius:50%;background:#09685a}
+.wordmark b:last-child{opacity:.48}
+.wordmark small,.welcomeTitle small{font-size:11px;color:#a6e7d5;letter-spacing:2px}
+.welcomeTitle{margin-top:64px;z-index:1}
+.welcomeTitle h2{font-size:32px;letter-spacing:2px;margin:6px 0;font-weight:650;color:white}
+.welcomeTitle p{color:#cfe8e4;font-size:14px;margin:0}
+.welcome svg:not(.safeLine svg){position:absolute;width:100%;left:0;bottom:4%;height:52%}
+.safeLine{position:relative;margin-top:auto;color:#d9faf1;font-size:13px}
+.signin .gate{width:100%;border:0;box-shadow:none;padding:42px 50px 32px;margin:0}
+.signin .gate h1{font-size:26px;letter-spacing:1px}
+.signin .muted{margin:0 0 24px;font-size:14px}
+.signin .field{position:relative;margin:15px 0}
+.signin .field input{height:46px;font-size:16px;border-radius:10px;padding-left:14px}
+.signin .field input[name=password]{padding-right:68px}
+.signin .field input::placeholder{color:#829692;font-size:14px;letter-spacing:0}
+.signin #reveal{position:absolute;right:6px;bottom:5px;height:36px;color:var(--green)}
+.signin .caps{color:#995214}
+.signin .btn.wide{height:46px;margin:8px 0 12px;font-weight:650;font-size:16px}
+.signin .rights{margin:0;padding:0}
+@media(max-width:790px){
+ main.gateway.signin{padding:calc(18px + env(safe-area-inset-top)) 14px 20px;gap:14px}
+ .loginFrame{grid-template-columns:100%;max-width:465px;border-radius:19px}
+ .welcome{padding:19px 22px;gap:10px}
+ .welcomeTitle{display:none}.welcome svg:not(.safeLine svg){left:40%;width:80%;height:100%;bottom:0}
+ .wordmark,.safeLine{z-index:1}.safeLine{font-size:12px}
+ .signin .gate{padding:22px}.signin .gate h1{font-size:23px}.signin .muted{margin-bottom:14px}
+ .signin .field{margin:12px 0}
+}

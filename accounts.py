@@ -73,7 +73,60 @@ class Forbidden(Exception):
 
 
 class Slow(Exception):
-    pass
+    def __init__(self, seconds):
+        self.seconds = max(1, int(seconds + 0.999))
+        super().__init__(f"验证尝试过多，请在 {self.seconds} 秒后重试")
+
+
+IDLE = (5, 10, 15, 30, 60, 120)
+HOURS = (1, 2, 4, 8, 12)
+WRITES = {
+    "/forecast": "forecast", "/ticket": "ledger", "/receipt": "ledger",
+    "/budget": "budget", "/ceiling": "budget",
+    "/currency": "preferences", "/config": "preferences",
+}
+RIGHTS = ("forecast", "ledger", "budget", "preferences", "export")
+
+
+def permissions(u):
+    if u.get("admin"):
+        return list(RIGHTS)
+    allowed = u.get("permissions", RIGHTS)
+    return [k for k in RIGHTS if k in allowed and (k == "export" or not u.get("readonly"))]
+
+
+def duration(value, choices, cap):
+    if str(value) not in [str(n) for n in choices if n <= cap]:
+        raise ValueError("退出时间超出可选范围")
+    return int(value)
+
+
+GUARDS = ("watermark", "shield", "capture")
+
+
+def protections(body):
+    flags = body.get("guards", list(GUARDS))
+    if not isinstance(flags, list) or any(k not in GUARDS for k in flags):
+        raise ValueError("屏幕保护设置无效")
+    return [k for k in GUARDS if k in flags]
+
+
+def policy(body):
+    role = body.get("role", "member")
+    if role not in ("reader", "member"):
+        raise ValueError("成员角色无效")
+    grants = body.get("permissions", list(RIGHTS))
+    if not isinstance(grants, list) or any(k not in RIGHTS for k in grants):
+        raise ValueError("权限无效")
+    minutes = duration(body.get("minutes", 15), IDLE, max(IDLE))
+    hours = duration(body.get("hours", 12), HOURS, max(HOURS))
+    return dict(guards=protections(body), readonly=role == "reader", permissions=[k for k in RIGHTS if k in grants],
+                idle=minutes, hours=hours, idleCap=minutes, hoursCap=hours)
+
+
+def access_info(u):
+    return dict(guards=protections(u), permissions=permissions(u), idle=u.get("idle", 15), hours=u.get("hours", 12),
+                idleCap=u.get("idleCap", max(IDLE)), hoursCap=u.get("hoursCap", max(HOURS)))
 
 
 class Accounts:
@@ -101,7 +154,7 @@ class Accounts:
         self.boot = secrets.token_urlsafe(32) if not self.users else ""
         self.pending = {}
         self.sessions = {}
-        self.fail = {}
+        self.fail = e.d.setdefault("authFailures", {})
         self.dummy = makepw(secrets.token_urlsafe(24))
 
     def event(self, name, label):
@@ -117,22 +170,45 @@ class Accounts:
             for k, v in self.sessions.items()
             if v["until"] > t and t - v["active"] < 60 * self.users[v["name"]].get("idle", 15)
         }
-        self.fail = {k: v for k, v in self.fail.items() if v[1] > t}
+        for key in list(self.fail):
+            if self.fail[key]["expires"] <= t:
+                del self.fail[key]
         for k in list(self.invites):
             if self.invites[k]["until"] <= t:
                 del self.invites[k]
 
     def throttle(self, k):
         self.prune()
-        if self.fail.get(k, [0])[0] >= 5 or self.fail.get("*", [0])[0] >= 30:
-            raise Slow("验证尝试过多，请在 5 分钟后重试")
+        now = time.time()
+        for key in (digest(k), "*"):
+            until = self.fail.get(key, {}).get("until", 0)
+            if until > now:
+                raise Slow(until - now)
 
     def reject(self, k):
-        for name in {k, "*"}:
-            self.fail[name] = (self.fail.get(name, [0])[0] + 1, time.time() + 300)
+        now = time.time()
+        for key, threshold in ((digest(k), 5), ("*", 30)):
+            record = self.fail.setdefault(key, {})
+            count = record.get("count", 0) + 1 if record.get("window", 0) > now else 1
+            if key == "*":
+                recent = [stamp for stamp in record.get("recent", []) if now - stamp < 300]
+                recent.append(now)
+                count = len(recent)
+                record["recent"] = recent
+            record.update(count=count, window=now+300, expires=now+300)
+            if count >= threshold:
+                level = 0 if key == "*" else min(4, record.get("level", -1) + 1)
+                delay = min(3600, 300 * 2**level)
+                if key == "*":
+                    # Smooth bursts across usernames without locking everyone out for five minutes.
+                    delay = 10
+                    record["recent"] = record["recent"][-30:]
+                record.update(count=0, level=level, until=now+delay, expires=now+delay+3600)
+            elif "level" in record:
+                record["expires"] = now+3600
         if k in self.users:
             self.event(k, "身份验证未通过")
-            self.e.save()
+        self.e.save()
         raise ValueError(
             "验证未通过，请检查凭据。动态码仅使用一次，已使用请等待下一组。"
         )
@@ -160,9 +236,10 @@ class Accounts:
             public=secrets.token_hex(5),
             created=time.time(),
             active=time.time(),
-            until=time.time() + 12 * 3600,
+            until=time.time() + self.users[who].get("hours", 12) * 3600,
         )
-        self.fail.pop(who, None)
+        if self.fail.pop(digest(who), None) is not None:
+            self.e.save()
         return token
 
     def revoke(self, who):
@@ -201,9 +278,11 @@ class Accounts:
             elif (
                 mode == "join"
                 and name in self.invites
-                and digest(b["proof"].strip()) == self.invites[name]["proof"]
+                and secrets.compare_digest(digest(b["proof"].strip()), self.invites[name]["proof"])
             ):
                 proof = digest(b["proof"].strip())
+                if digest(b["password"].strip()) == proof:
+                    raise ValueError("请设置与临时密码不同的新密码")
             else:
                 self.reject(name)
             pw = makepw(b["password"])
@@ -227,7 +306,10 @@ class Accounts:
             raise ValueError("绑定已过期，请重新开始")
         name = p["name"]
         self.throttle(name)
-        counter = verify(p["secret"], b["code"], -1)
+        code = b.get("code")
+        if not isinstance(code, str) or not re.fullmatch("[0-9]{6}", code):
+            self.reject(name)
+        counter = verify(p["secret"], code, -1)
         if counter is None:
             self.reject(name)
         mode = p["mode"]
@@ -254,7 +336,9 @@ class Accounts:
             )
             if not admin:
                 u["profile"] = dict(config=dict(model.DEFAULT, exclude=[]), records={}, drafts=[])
-                u["readonly"] = self.invites[name].get("readonly", False)
+                invitation = self.invites[name]
+                u.update(access_info(invitation))
+                u["readonly"] = invitation.get("readonly", False)
                 self.invites.pop(name, None)
             else:
                 self.boot = ""
@@ -279,7 +363,10 @@ class Accounts:
     def login(self, b):
         name = b["name"].strip().lower()
         u = self.checkpw(name, b["password"])
-        tick = verify(u["secret"], b["code"], u["counter"])
+        code = b.get("code")
+        if not isinstance(code, str) or not re.fullmatch("[0-9]{6}", code):
+            self.reject(name)
+        tick = verify(u["secret"], code, u["counter"])
         if tick is None:
             self.reject(name)
         u.update(counter=tick, last=iso(source.now()))
@@ -291,10 +378,12 @@ class Accounts:
         u = self.users[name]
         op = b["op"]
         if (
-            op not in ("password", "logoutAll", "export", "endSession", "idle")
+            op not in ("privacy", "password", "logoutAll", "export", "endSession", "idle")
             and not u["admin"]
         ):
             raise Forbidden("仅管理员可管理账号")
+        if op == "export" and "export" not in permissions(u):
+            raise Forbidden("此账号未获授权导出个人数据")
         self.checkpw(name, b["password"])
         code = b.get("code")
         if not isinstance(code, str) or not re.fullmatch("[0-9]{6}", code):
@@ -305,15 +394,33 @@ class Accounts:
         # Consume before changing permissions, including failed actions.
         u["counter"] = tick
         self.e.save()
-        if op == "idle":
-            if b.get("minutes") not in ("5", "15", "30"):
-                raise ValueError("请选择 5、15 或 30 分钟")
-            u["idle"] = int(b["minutes"])
-            self.sessions[digest(token)]["active"] = time.time()
-            self.prune()
-            self.event(name, f"闲置自动退出调整为 {u['idle']} 分钟")
+        if op == "privacy":
+            flags = b.get("personal")
+            if not isinstance(flags, list) or any(k not in (*GUARDS, "alias", "hidden") for k in flags):
+                raise ValueError("隐私设置无效")
+            u["personal"] = sorted(set(flags))
+            self.event(name, "更新个人隐私设置")
             self.e.save()
-            return dict(minutes=u["idle"])
+            return dict(privacy=True)
+        if op == "idle":
+            minutes = duration(b.get("minutes"), IDLE, u.get("idleCap", max(IDLE)))
+            hours = duration(b.get("hours", u.get("hours", 12)), HOURS, u.get("hoursCap", max(HOURS)))
+            if "guards" in b:
+                if not u["admin"]:
+                    raise Forbidden("仅管理员可调整屏幕保护策略")
+                u["guards"] = protections(b)
+            u.update(idle=minutes, hours=hours)
+            current = digest(token)
+            self.sessions[current]["active"] = time.time()
+            for session in self.sessions.values():
+                if session["name"] == name:
+                    session["until"] = min(session["until"], session["created"] + hours * 3600)
+            self.prune()
+            self.event(name, f"自动退出调整为闲置 {minutes} 分钟或登录 {hours} 小时")
+            self.e.save()
+            if current not in self.sessions:
+                return dict(logout=True, expired=True)
+            return dict(minutes=minutes, limits=self.limits(token))
         info = {}
         if op == "endSession":
             found = next(
@@ -373,28 +480,39 @@ class Accounts:
                     raise ValueError("用户名已被使用")
                 if target in self.invites:
                     raise ValueError("此用户已待激活。如需重新创建，请先撤回旧邀请")
-                if b.get("role", "member") not in ("member", "reader"):
-                    raise ValueError("成员角色无效")
+                settings = policy(b)
                 code = secrets.token_urlsafe(18)
-                self.invites[target] = dict(
-                    proof=digest(code), until=time.time() + 86400, readonly=b.get("role") == "reader"
-                )
-                info["invite"] = code
+                self.invites[target] = dict(proof=digest(code), until=time.time() + 86400, **settings)
+                if b.get("delivery") == "temporary":
+                    info["temporary"] = code
+                else:
+                    info["invite"] = code
             elif op == "cancel" and target in self.invites:
                 del self.invites[target]
             elif (
-                op in ("enable", "disable", "revoke", "reader", "member")
+                op in ("enable", "disable", "revoke", "reader", "member", "access")
                 and target in self.users
                 and not self.users[target]["admin"]
             ):
-                if op in ("reader", "member"):
+                if op == "access":
+                    if not {"role", "permissions", "minutes", "hours", "guards"} <= b.keys():
+                        raise ValueError("请完整设置成员权限和退出时间")
+                    settings = policy(b)
+                    member = self.users[target]
+                    settings["idle"] = min(member.get("idle", 15), settings["idleCap"])
+                    settings["hours"] = min(member.get("hours", 12), settings["hoursCap"])
+                    member.update(settings)
+                elif op in ("reader", "member"):
                     self.users[target]["readonly"] = op == "reader"
+                    if op == "member":
+                        self.users[target]["permissions"] = list(RIGHTS)
                 elif op != "revoke":
                     self.users[target]["enabled"] = op == "enable"
                 self.revoke(target)
                 self.event(
                     target,
                     {
+                        "access": "权限或退出时间已调整，请重新登录",
                         "reader": "已切换为只读成员，请重新登录",
                         "member": "已切换为普通成员，请重新登录",
                         "disable": "账号已停用",
@@ -407,6 +525,7 @@ class Accounts:
             self.event(
                 name,
                 dict(
+                    access="调整用户权限与退出时间",
                     reader="设为只读成员",
                     member="设为普通成员",
                     invite="新增待激活用户",
@@ -439,7 +558,8 @@ class Accounts:
                 name=name,
                 admin=u["admin"],
                 readonly=u.get("readonly", False),
-                idle=u.get("idle", 15),
+                personal=u.get("personal", []),
+                **access_info(u),
                 created=u["created"],
                 last=u["last"],
             ),
@@ -467,7 +587,7 @@ class Accounts:
         )
         if u["admin"]:
             data["members"] = [
-                dict(name=k, readonly=v.get("readonly", False), enabled=v["enabled"], admin=v["admin"], last=v["last"])
+                dict(name=k, readonly=v.get("readonly", False), enabled=v["enabled"], admin=v["admin"], last=v["last"], **access_info(v))
                 for k, v in self.users.items()
             ]
             data["invites"] = [
@@ -492,6 +612,8 @@ class Accounts:
             name = self.identify(token, active)
             if path == "/session":
                 return self.limits(token)
+            if path in WRITES and WRITES[path] not in permissions(self.users[name]):
+                raise Forbidden("此账号无权执行该操作")
             if self.users[name].get("readonly") and path not in (
                 "/api", "/evidence", "/logout", "/manage"
             ):

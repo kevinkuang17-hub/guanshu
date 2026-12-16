@@ -106,6 +106,7 @@ function toast(s) {
   lastToast = setTimeout(() => ($("#toast").textContent = ""), 3300);
 }
 function render() {
+  prepareScreen();
   const head =
     '<header><div class="inner"><div class="logo"><svg width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#087762"/><g fill="white"><circle cx="13.5" cy="13.5" r="4.6"/><circle cx="26" cy="13.5" r="4.6"/><circle cx="13.5" cy="26" r="4.6"/><circle cx="26" cy="26" r="4.6" fill="#acdcca"/></g></svg><div>观数<small>GUANSHU PRO</small></div></div><nav class="nav">' +
     [0, 7, 6, 4, 1, 2, 3, 5]
@@ -113,8 +114,9 @@ function render() {
       .join("") +
     '</nav><div class="tools"><div class="label">' +
     ico("shield") +
-    (snapshot ? "离线演示" : privateMode ? "隐身中" : safe(d.me.name)) +
+    (snapshot ? "离线演示" : privateMode ? "隐身中" : safe(d.me.personal?.includes("alias") ? d.me.alias : d.me.name)) +
     "</div>" +
+    (token && !snapshot ? '<a class="mobileInstall" href="/install" target="_blank" rel="noopener noreferrer" title="手机安装中心" aria-label="手机安装中心"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 6v8m-3-3 3 3 3-3m-4 7h2"/></svg><span>手机安装</span></a>' : "") +
     btn(ico("tune") + "<span>偏好</span>", "settings").replace(
       "<button",
       '<button aria-label="偏好设置"',
@@ -158,7 +160,7 @@ function render() {
             : "") +
         "</div>";
   let s = '<div class="row top">' + area + status + "</div>";
-  if (d.me?.readonly) s += '<div class="warn">只读成员 · 可查看和导出本人记录，账户安全设置仍可修改。</div>';
+  if (d.me?.readonly) s += '<div class="warn">只读成员 · 可查看本人记录，账户安全设置仍可修改。</div>';
   if (page === 5)
     s += privateMode
       ? card(
@@ -228,13 +230,7 @@ function render() {
     else s += sourceCenter() + diagnostics() + logs();
   }
   app.innerHTML = head + "<main>" + s + rights() + "</main>" + mark();
-  if (d.me?.readonly) {
-    app.querySelectorAll("[data-act]").forEach(b=>{
-      if (["settings","ticket","manual","cash","budget","ceiling","uncap","remove","recalc"].includes(b.dataset.act.split(":")[0])) b.disabled = true;
-    });
-    const cur = $("#preferredCurrency");
-    if (cur) cur.disabled = true;
-  }
+  applyPermissions();
   readChart();
   initTrace();
 }
@@ -759,11 +755,11 @@ function logs() {
 function openBox(title, s) {
   modal.innerHTML =
     row("<h2>" + title + "</h2>", btn(ico("close"), "close")) + s;
-  if (d)
+  if (d && guardOn("watermark"))
     modal.insertAdjacentHTML(
       "beforeend",
       '<div class="stamp" aria-hidden="true">观数 · ' +
-        safe(d?.me?.alias || "演示") +
+        safe(watermarkText()) +
         "</div>",
     );
   if (!modal.open) modal.showModal();
@@ -1099,11 +1095,14 @@ document.addEventListener("input", (e) => {
 });
 document.addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (busy) return;
+  if (busy || e.target.dataset.cooldown) return;
   busy = true;
   const f = e.target;
   const loginCode = f.id === "auth" && formMode === "login" && f.elements.namedItem("code");
-  if (loginCode) loginCode.readOnly = true;
+  if (loginCode) {
+    loginCode.readOnly = true;
+    f.querySelector('[type="submit"]').textContent="正在验证…";
+  }
   const submitter = f.querySelector('[type="submit"]');
   if (submitter) submitter.disabled = true;
   try {
@@ -1120,7 +1119,10 @@ document.addEventListener("submit", async (e) => {
   } finally {
     busy = false;
     if (loginCode) loginCode.readOnly = false;
-    if (submitter) submitter.disabled = false;
+    if (submitter && !f.dataset.cooldown) {
+      submitter.disabled = false;
+      if(loginCode)submitter.textContent="安全登录";
+    }
   }
 });
 async function reload() {
@@ -1174,6 +1176,7 @@ async function reload() {
       );
   }
 }
+initScreen();
 if (snapshot) startDemo();
 else {
   startAuth();

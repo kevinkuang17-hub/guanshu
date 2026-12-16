@@ -58,6 +58,7 @@ function putToken(t, minutes = 15) {
 }
 function forget() {
   putToken("");
+  resetScreen();
   d = null;
   notified = "";
   ticketEdit = null;
@@ -70,19 +71,63 @@ function forget() {
   modal.innerHTML = "";
   $("#toast").textContent = "";
 }
-function authBox(title, sub, s) {
-  app.innerHTML =
-    '<main class="gateway"><section class="card gate"><div class="brand">' +
-    ico("shield") +
-    " 观数　/　个人空间</div><h1>" +
-    title +
-    '</h1><p class="muted">' +
-    sub +
-    "</p>" +
-    s +
-    '</section><div class="caption">专属账户访问　·　密码与动态码双重验证</div><a class="installLink" href="/install">手机安装中心 ↗</a>' +
-    rights() +
-    "</main>";
+function loginPanel(){
+  const curves=Array.from({length:39},(_,i)=>
+    '<path d="M-20 '+(92+i*5)+' C135 '+(40+i*9)+' 219 '+(370-i*10)+' 490 '+(35+i*5)+'"/>').join("");
+  return '<aside class="welcome"><div class="wordmark"><i><b></b><b></b><b></b><b></b></i>观数 <small>GUANSHU PRO</small></div>'+
+    '<div class="welcomeTitle"><small>PERSONAL WORKSPACE</small><h2>个人数据空间</h2><p>香港与澳门 · 开奖记录、预判复盘与个人账本</p></div>'+
+    '<svg viewBox="0 0 450 320" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#8af3d2" stroke-width=".8" opacity=".52">'+curves+
+    '</g><path d="M-20 152 C135 148 219 250 490 95" stroke="#b9ffda" stroke-width="2" fill="none"/>'+
+    '<g fill="#dbffbe"><circle cx="85" cy="162" r="5"/><circle cx="340" cy="162" r="6"/></g></svg>'+
+    '<div class="safeLine">'+ico("shield")+' 双重验证　·　账号数据独立保存</div></aside>';
+}
+function loginTools(){
+  const form=$("#auth");
+  if(!form)return;
+  const pw=form.elements.namedItem("password"), code=form.elements.namedItem("code");
+  pw.placeholder="请输入密码";
+  pw.insertAdjacentHTML("afterend",'<button type="button" id="reveal" aria-pressed="false">显示</button>');
+  $("#reveal").onclick=()=>{
+    const show=pw.type==="password";
+    pw.type=show?"text":"password";
+    $("#reveal").textContent=show?"隐藏":"显示";
+    $("#reveal").setAttribute("aria-pressed",show);
+  };
+  pw.parentElement.insertAdjacentHTML("afterend",'<div class="caps" hidden>大写锁定已开启</div>');
+  for(const key of ["keyup","keydown"])pw.addEventListener(key,e=>{$(".caps").hidden=!e.getModifierState("CapsLock");});
+  pw.onblur=()=>{const hint=form.querySelector(".caps");if(hint)hint.hidden=true;};
+  code.placeholder="输入 6 位数字";
+  const button=form.querySelector('[type="submit"]');
+  form.addEventListener("input",()=>{
+    if(!busy&&!button.disabled)button.textContent=code.value.length?"安全登录 · "+code.value.length+"/6":"安全登录";
+  });
+}
+function cooldown(form,seconds){
+  const button=form.querySelector('[type="submit"]');
+  const until=Date.now()+seconds*1000;
+  form.dataset.cooldown="1";
+  const tick=()=>{
+    if(!form.isConnected)return;
+    const left=Math.ceil((until-Date.now())/1000);
+    button.disabled=left>0;
+    if(left<=0){
+      delete form.dataset.cooldown;
+      button.textContent="安全登录";
+      form.querySelector(".error").textContent="";
+      return;
+    }
+    button.textContent="请稍候 · "+left+" 秒";
+    setTimeout(tick,1000);
+  };
+  tick();
+}
+function authBox(title, sub, s, login=false) {
+  const cardBody='<section class="card gate">'+(login?"":'<div class="brand">'+ico("shield")+' 观数　/　个人空间</div>')+
+    '<h1>'+title+'</h1><p class="muted">'+sub+'</p>'+s+'</section>';
+  app.innerHTML='<main class="gateway'+(login?' signin':'')+'">'+
+    (login?'<div class="loginFrame">'+loginPanel()+cardBody+'</div>':cardBody)+
+    rights()+'</main>';
+  if(login) loginTools();
 }
 function showAuth(mode = "login", msg = "") {
   formMode = mode;
@@ -93,13 +138,13 @@ function showAuth(mode = "login", msg = "") {
   const text = setup
     ? "首次启动将创建唯一管理员。请设置独立密码并准备好手机验证器。"
     : join
-      ? "使用管理员提供的用户名和一次性邀请码。"
+      ? "输入管理员提供的临时密码或邀请码，设置个人密码并绑定验证器。"
       : recover
         ? "使用密码与一枚恢复码重新绑定验证器。绑定后原验证器和所有旧恢复码会失效。"
         : "输入用户名和密码，填满 6 位动态码后自动登录。";
   let fields =
     userField() +
-    (join ? field("邀请码", "proof", 'autocomplete="off"') : "") +
+    (join ? field("临时密码或邀请码", "proof", 'type="password" autocomplete="off"') : "") +
     (login || recover
       ? pwField()
       : field(
@@ -145,14 +190,14 @@ function showAuth(mode = "login", msg = "") {
               btn("激活新用户", "auth:join", "link"),
               btn("无法使用验证器", "auth:recover", "link"),
             )
-          : btn("返回登录", "auth:login", "link")),
+          : btn("返回登录", "auth:login", "link")), login,
   );
 }
 // Only login submits automatically. Account changes require an explicit click.
 document.addEventListener("input", (event) => {
   const code = event.target, form = code.form;
   if (form?.id !== "auth" || formMode !== "login" || code.name !== "code" ||
-      busy || event.isComposing || !/^[0-9]{6}$/.test(code.value)) return;
+      busy || form.dataset.cooldown || event.isComposing || !/^[0-9]{6}$/.test(code.value)) return;
   if (form.checkValidity()) form.requestSubmit();
 });
 function enroll(info) {
@@ -213,6 +258,10 @@ async function api(path = "/api", obj, region = reg, check = false) {
     showAuth("login", "会话已失效，请重新登录。");
     throw Error("会话已失效");
   }
+  if (path==="/login" && r.status===429 && $("#auth") && formMode==="login"){
+    cooldown($("#auth"),Number(r.headers.get("Retry-After"))||5);
+    throw Error("验证请求过多，请等待倒计时结束。");
+  }
   if (!r.ok) throw Error(result.error || "操作未完成，请检查输入或本地服务");
   if (active) lastSent = Math.max(lastSent, sent);
   const limit = path === "/session" ? result : result.limits;
@@ -231,14 +280,15 @@ async function startAuth() {
     const r = await api("/public");
     if (r.setup) return showAuth("owner");
     const activation = /^activate=([a-z0-9_]{3,24})\.([A-Za-z0-9_-]{24})$/.exec(boot);
+    const first = /^new=([a-z0-9_]{3,24})$/.exec(boot);
     boot = "";
-    if (activation) {
+    if (activation || first) {
       putToken("");
       showAuth("join");
       const fields = document.getElementById("auth").elements;
-      fields.namedItem("name").value = activation[1];
-      fields.namedItem("proof").value = activation[2];
-      fields.namedItem("password").focus();
+      fields.namedItem("name").value = (activation || first)[1];
+      if (activation) fields.namedItem("proof").value = activation[2];
+      fields.namedItem(first?"proof":"password").focus();
       return;
     }
     try {
@@ -262,7 +312,7 @@ async function startAuth() {
 function security() {
   if (snapshot)
     return card(
-      '<h2>账户与安全</h2><p class="pad">离线演示不接收密码、密钥或真实账户信息。正式版需用密码和验证器登录，管理员可邀请普通或只读成员、停用账号和撤销会话。敏感操作须再次输入密码和新动态码。闲置退出可选 5、15 或 30 分钟，单次登录上限 12 小时。</p>',
+      '<h2>账户与安全</h2><p class="pad">离线演示不接收密码、密钥或真实账户信息。正式版需用密码和验证器登录，管理员可邀请普通或只读成员、停用账号和撤销会话。敏感操作须再次输入密码和新动态码。闲置和最长登录时间可分别设置。</p>',
     );
   const u = d.me;
   const members = u.admin
@@ -277,7 +327,7 @@ function security() {
           securityTable(
             ["用户名", "身份", "状态", "最近登录", "操作"],
             d.members.map((m) => [
-              safe(m.name),
+              safe(m.admin && u.personal?.includes("alias") ? u.alias : m.name),
               m.admin ? "管理员" : m.readonly ? "只读成员" : "普通成员",
               tag(m.enabled ? "启用" : "停用"),
               fmt(m.last),
@@ -291,8 +341,7 @@ function security() {
                       m.name,
                     "outline",
                   ) + btn("强制退出", "manage:revoke:" + m.name) +
-                    btn(m.readonly ? "允许编辑" : "设为只读",
-                      "manage:" + (m.readonly ? "member:" : "reader:") + m.name),
+                    btn("权限设置", "manage:access:" + m.name, "outline"),
             ]),
           ) +
           d.invites
@@ -304,14 +353,14 @@ function security() {
               ),
             )
             .join("") +
-          '<p class="caption pad">各账号共享开奖资料，个人预判、账本、预算和偏好分别保存。只读成员可以查看、导出和管理本人安全设置。变更权限或停用时立即撤销该账号的全部登录。</p>',
+          '<p class="caption pad">各账号共享开奖资料，个人预判、账本、预算和偏好分别保存。只读成员可管理本人安全设置，个人导出权限单独配置。变更权限或停用时立即撤销该账号的全部登录。</p>',
       )
     : "";
   return (
     card(
       row(
         "<h2>" +
-          safe(u.name) +
+          safe(u.personal?.includes("alias") ? u.alias : u.name) +
           "　" +
           tag(u.admin ? "管理员" : u.readonly ? "只读成员" : "普通成员") +
           "</h2>",
@@ -321,19 +370,15 @@ function security() {
         tag(ico("shield") + "验证器已绑定") +
         '</div><p class="muted pad">最近登录 ' +
         fmt(u.last) +
-        '　·　闲置 ' + u.idle + ' 分钟后退出，单次会话最长 12 小时。</p><div class="flex wrap pad">' +
+        '　·　闲置 ' + u.idle + ' 分钟后退出，单次登录最长 ' + u.hours + ' 小时。</p><div class="flex wrap pad">' +
         btn("自动退出设置", "manage:idle", "outline") +
-        btn("导出本人数据", "manage:export", "outline") +
+        btn("个人隐私", "manage:privacy", "outline") +
+        (permitted("export") ? btn("导出本人数据", "manage:export", "outline") : "") +
         btn("修改密码", "manage:password", "outline") +
         btn("退出所有会话", "manage:logoutAll", "outline") +
         "</div>",
     ) +
     members +
-    (snapshot
-      ? ""
-      : card(
-          '<h2>手机安装</h2><p class="pad muted">电脑上打开安装中心可放大通用二维码。手机直接打开即可查看安装步骤。</p><a class="outline pad installLink" href="/install">打开安装中心 ↗</a>',
-        )) +
     card(
       row("<h2>我的登录会话</h2>", btn("更新列表", "sessions", "outline")) +
         securityTable(
@@ -366,6 +411,8 @@ function security() {
 }
 function management(op, target) {
   const label = {
+    access: "权限设置",
+    privacy: "个人隐私",
     idle: "自动退出设置",
     member: "允许编辑并强制退出",
     reader: "设为只读并强制退出",
@@ -395,9 +442,7 @@ function management(op, target) {
           : '<input type="hidden" name="target" value="' +
             safe(target || "") +
             '">') +
-        (op === "invite" ? '<label class="field"><span>用户权限</span><select name="role"><option value="member">普通成员 · 可编辑本人记录</option><option value="reader">只读成员 · 仅查看和导出</option></select></label>' : "") +
-        (op === "idle" ? '<label class="field"><span>无操作后自动退出</span><select name="minutes">' +
-          [5,15,30].map(m=>'<option value="'+m+'" '+(m===d.me.idle?'selected':'')+'>'+m+' 分钟</option>').join("") + '</select></label>' : "") +
+        accountFields(op, target) +
         pwField("请确认自己的密码") + otpField() +
         cap("请输入未使用过的 6 位动态码。刚登录或操作过，请等验证器刷新。") +
         (op === "password"
@@ -414,14 +459,25 @@ function management(op, target) {
           : "") +
         cap(
           op === "invite"
-            ? "新用户将获得独立的个人记录和账本。创建后请私下转交激活链接，由用户设置密码并绑定验证器。"
-            : op === "export"
+            ? "仅显示一次，请私下转交。新用户必须设置个人密码并绑定验证器。"
+            : op === "access" ? "保存后该用户所有会话将立即退出。" : op === "export"
               ? "导出两地的个人预判、策略、预算和账本，JSON 文件未加密。"
               : "此操作会立即生效。",
         ),
       label,
     ),
   );
+  const role = modal.querySelector('[name="role"]');
+  if (role) {
+    role.onchange = () => {
+      for(const el of modal.querySelectorAll('[name="permissions"]')){
+        if(el.value === "export")continue;
+        el.disabled = role.value === "reader";
+        if(el.disabled)el.checked=false;
+      }
+    };
+    role.onchange();
+  }
 }
 function securityTable(labels, records) {
   return '<div class="table accountList"><table><thead><tr>' +

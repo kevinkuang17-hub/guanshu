@@ -54,6 +54,7 @@ def html(snapshot=None):
                 (BASE / f"web/{part}.js").read_text("utf-8")
                 for part in (
                     "privacy",
+                    "access",
                     "identity",
                     "wallet",
                     "settlement",
@@ -93,6 +94,7 @@ class Application:
         self.template = html()
         self.profile_path = profile_path if self.remote else None
         self.clip_lock = threading.Lock()
+        self.auth_slots = threading.BoundedSemaphore(2)
         self.clip_cache = (None, 0, None)
         self.setup = engine.root / "first-login.txt"
         if self.remote:
@@ -240,20 +242,29 @@ class Application:
                     raise ValueError("无效输入")
             header = env.get("HTTP_AUTHORIZATION", "")
             token = header[7:] if header.startswith("Bearer ") else ""
-            obj = self.accounts.route(
-                path,
-                body,
-                token,
-                env.get("HTTP_X_ACTIVITY") == "1",
-                env.get("HTTP_X_MARKET", "HK"),
-                env.get("HTTP_X_REVISION", ""),
-            )
+            guarded = path in ("/login", "/enroll", "/confirm", "/manage")
+            if guarded and not self.auth_slots.acquire(blocking=False):
+                raise Slow(2)
+            try:
+                obj = self.accounts.route(
+                    path,
+                    body,
+                    token,
+                    env.get("HTTP_X_ACTIVITY") == "1",
+                    env.get("HTTP_X_MARKET", "HK"),
+                    env.get("HTTP_X_REVISION", ""),
+                )
+            finally:
+                if guarded:
+                    self.auth_slots.release()
             if self.remote and path == "/confirm" and not self.accounts.boot:
                 self.setup.unlink(missing_ok=True)
             return emit(200, obj)
-        except (Denied, Forbidden, Slow) as ex:
+        except Slow as ex:
+            return emit(429, dict(error=str(ex)), extra=[("Retry-After", str(ex.seconds))])
+        except (Denied, Forbidden) as ex:
             return emit(
-                {Denied: 401, Forbidden: 403, Slow: 429}[type(ex)], {"error": str(ex)}
+                {Denied: 401, Forbidden: 403}[type(ex)], {"error": str(ex)}
             )
         except (TypeError, KeyError, AttributeError, ValueError, RecursionError) as ex:
             msg = (
