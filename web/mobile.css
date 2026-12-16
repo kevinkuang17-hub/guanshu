@@ -1,0 +1,539 @@
+.currencyCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+  margin-top: 18px;
+}
+.currencyCard {
+  padding: 16px 18px;
+  border: 1px solid #ffffff29;
+  background: #ffffff09;
+  border-radius: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: start;
+  white-space: normal;
+  text-align: left;
+  min-width: 0;
+}
+.currencyCard span,
+.currencyCard small {
+  color: #caf1e5;
+  font-size: 13px;
+}
+.currencyCard b {
+  font-size: clamp(18px, 2vw, 26px);
+  overflow-wrap: anywhere;
+}
+.currencyCard.active,
+.currencyCard:hover {
+  background: #e1f7ed;
+  color: #105345;
+}
+.currencyCard.active span,
+.currencyCard.active small,
+.currencyCard:hover span,
+.currencyCard:hover small {
+  color: #286657;
+}
+.choose select {
+  min-width: 0;
+  width: 100%;
+  padding: 10px 6px;
+  background: #fff;
+  color: #0c6256;
+  border: 1px solid #c8ddd7;
+  border-radius: 8px;
+  font-size: 15px;
+}
+.currencyRow > .field {
+  min-width: 0;
+}
+.currencyRow .choose {
+  flex: 1.2;
+}
+.filters {
+  padding-top: 15px;
+}
+.installLink {
+  display: inline-flex;
+  text-decoration: none;
+  font-weight: 600;
+}
+html {
+  min-height: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+dialog {
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+img {
+  max-width: 100%;
+}
+input,
+select {
+  max-width: 100%;
+}
+.ticket .row,
+.stack .row {
+  flex-wrap: wrap;
+}
+.table {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+}
+@media (min-width: 961px) and (max-width: 1060px) {
+  .inner {
+    width: 96%;
+    gap: 12px;
+  }
+  .nav {
+    gap: 3px;
+  }
+  .nav button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 760px) {
+  .nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2px 5px;
+    height: auto;
+    overflow: visible;
+    padding-bottom: 9px;
+  }
+  .nav button {
+    height: 38px;
+    border: 0;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .nav .on {
+    background: #e6f5ef;
+  }
+  .tools button {
+    min-height: 38px;
+  }
+  .hero .balls {
+    gap: 2.1%;
+  }
+  .hero .ball {
+    width: 11.4%;
+  }
+  .currencyCards {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .currencyCard {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 10px 13px;
+    gap: 1px 8px;
+  }
+  .currencyCard span {
+    font-size: 12px;
+  }
+  .currencyCard b {
+    font-size: 18px;
+    grid-row: 1/3;
+    grid-column: 2;
+  }
+  .currencyCard small {
+    font-size: 11px;
+  }
+  .filters {
+    gap: 6px;
+  }
+  .filters input {
+    width: 40%;
+    min-width: 104px;
+  }
+  .choose select {
+    font-size: 16px;
+  }
+  .top .flex {
+    flex-wrap: wrap;
+  }
+  .top .seg {
+    flex-wrap: nowrap;
+  }
+  .top .muted {
+    font-size: 12px;
+  }
+  .ticket .balls {
+    flex-wrap: nowrap;
+  }
+  .field input[type="date"] {
+    appearance: none;
+    min-height: 45px;
+  }
+  .row.strip {
+    overflow-wrap: anywhere;
+  }
+  .row.strip > b {
+    white-space: normal;
+  }
+  .hero .row {
+    flex-wrap: wrap;
+  }
+  .seg {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .ticket,
+  .resultbox,
+  .stack {
+    min-width: 0;
+  }
+  .selgrid button {
+    min-height: 34px;
+  }
+  .filters button {
+    padding: 7px;
+  }
+  .entry .currencyRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .currencyRow .choose {
+    grid-column: span 2;
+    margin-bottom: 0;
+  }
+  .currencyRow > .field {
+    margin-top: 3px;
+  }
+  dialog .row > label {
+    min-width: 0;
+  }
+  dialog input,
+  dialog select {
+    font-size: 16px;
+  }
+  .ticket .bill {
+    flex-wrap: wrap;
+  }
+  .row > .flex {
+    flex-wrap: wrap;
+  }
+  .entry .row {
+    flex-wrap: nowrap;
+  }
+  .stack .balls {
+    gap: 5px;
+  }
+  .card .seg button {
+    padding-inline: 7px;
+  }
+  .ticket .row .flex {
+    gap: 6px;
+  }
+}
+@media (max-width: 370px) {
+  .inner,
+  .gateway,
+  main {
+    width: 94%;
+  }
+  .logo > div {
+    font-size: 16px;
+  }
+  .logo {
+    gap: 6px;
+  }
+  .logo > svg {
+    width: 33px;
+  }
+  .nav button {
+    font-size: 12px;
+    padding: 0 2px;
+  }
+  .card,
+  dialog {
+    padding: 14px;
+  }
+  .nav {
+    gap: 3px;
+  }
+  .gate {
+    padding: 19px;
+  }
+  .tag {
+    padding: 4px 6px;
+  }
+  .stats {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .card .seg button {
+    font-size: 11px;
+    padding: 5px;
+  }
+  .hero .row .flex {
+    gap: 5px;
+  }
+  .hero .ball {
+    font-size: 15px;
+  }
+  .hero .balls {
+    gap: 1.9%;
+  }
+  .hero .plus {
+    font-size: 14px;
+  }
+  .ticket .ball {
+    width: 28px;
+  }
+  .ticket .balls {
+    gap: 4px;
+  }
+  .currencyCard {
+    padding: 9px;
+  }
+  .currencyCard b {
+    font-size: 16px;
+  }
+}
+.inner {
+  gap: 22px;
+}
+.tools {
+  gap: 6px;
+}
+.tools .label {
+  max-width: 109px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.tools button {
+  padding: 8px 10px;
+}
+.nav {
+  gap: 13px;
+}
+#preferredCurrency {
+  height: 37px;
+  border: 1px solid #c5e1d8;
+  border-radius: 9px;
+  background: #eef8f4;
+  color: #096155;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 6px;
+  cursor: pointer;
+}
+.rights {
+  text-align: center;
+  line-height: 1.8;
+  font-size: 12px;
+  color: #5c7574;
+  padding: 25px 0 8px;
+}
+.rights button {
+  font-size: 12px;
+}
+.mark {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  z-index: 8;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(254px, 1fr));
+  grid-auto-rows: 177px;
+  overflow: hidden;
+}
+.mark span {
+  display: block;
+  transform: rotate(-23deg);
+  place-self: center;
+  font-size: 13px;
+  letter-spacing: 2px;
+  font-weight: 600;
+  color: #186452;
+  opacity: 0.055;
+}
+.plan {
+  border: 1px solid #cfe5de;
+  padding: 16px 22px;
+  border-radius: 16px;
+  background: linear-gradient(100deg, #e6f6f0, #fbfefd);
+  display: flex;
+  align-items: center;
+  gap: 16px 36px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.plan strong {
+  color: #096758;
+  font-size: 22px;
+  line-height: 1.4;
+  margin-left: 10px;
+  overflow-wrap: anywhere;
+}
+.planTime {
+  flex: 1;
+  min-width: 238px;
+}
+.plan .muted {
+  font-size: 13px;
+  margin-top: 4px;
+}
+.plan b {
+  font-size: 14px;
+}
+.plan .flex {
+  gap: 6px;
+}
+@media (max-width: 1180px) {
+  .tools .label {
+    display: none;
+  }
+  .nav {
+    gap: 6px;
+  }
+  .inner {
+    gap: 12px;
+  }
+  .tools button {
+    padding: 8px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1010px) {
+  .inner {
+    height: auto;
+    flex-wrap: wrap;
+    padding-top: 12px;
+  }
+  .nav {
+    order: 3;
+    height: 45px;
+    justify-content: space-between;
+    width: 100%;
+  }
+}
+@media (max-width: 760px) {
+  .nav {
+    height: auto;
+    gap: 3px;
+  }
+  .tools button span {
+    display: none;
+  }
+  .tools button {
+    padding: 7px;
+  }
+  .inner {
+    gap: 8px;
+  }
+  .plan {
+    padding: 14px;
+    display: grid;
+    gap: 9px;
+  }
+  .planTime {
+    min-width: 0;
+  }
+  .plan .muted {
+    font-size: 12px;
+  }
+  .plan strong {
+    font-size: 18px;
+  }
+  .plan .flex {
+    justify-content: space-between;
+  }
+  .planTime b {
+    font-size: 13px;
+  }
+  .mark {
+    grid-auto-rows: 149px;
+  }
+  .logo small {
+    font-size: 8px;
+  }
+  #preferredCurrency {
+    height: 38px;
+    padding: 0 3px;
+  }
+}
+@media (max-width: 425px) {
+  .tools {
+    gap: 4px;
+  }
+  .tools button {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .logo {
+    gap: 6px;
+    font-size: 18px;
+  }
+  .logo > svg {
+    width: 32px;
+  }
+  .inner {
+    width: 95%;
+  }
+  #preferredCurrency {
+    font-size: 12px;
+  }
+}
+@media (max-width: 365px) {
+  .logo > div {
+    display: none;
+  }
+  .tools button {
+    padding: 5px;
+  }
+  .inner {
+    gap: 3px;
+  }
+}
+
+.stamp {
+  text-align: right;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+  color: #839d96;
+  margin-top: 14px;
+}
+@media (max-width: 380px) {
+  .tools {
+    gap: 3px;
+  }
+  .inner {
+    gap: 4px;
+  }
+  .logo > svg {
+    width: 29px;
+  }
+  .tools button {
+    padding-inline: 5px;
+  }
+  .logo > div {
+    font-size: 15px;
+  }
+}
+@media (max-width: 780px) {
+  .accountList table, .accountList tbody, .accountList tr { display:block; white-space:normal }
+  .accountList thead { display:none }
+  .accountList tr { padding:10px 0; border-top:1px solid #dce9e7 }
+  .accountList td {
+    display:flex; gap:6px; justify-content:flex-end; align-items:center;
+    flex-wrap:wrap; padding:5px 0; border:0; overflow-wrap:anywhere
+  }
+  .accountList td:before { content:attr(data-label); margin-right:auto; color:#607779; font-size:13px }
+  .accountList td:first-child { font-weight:650 }
+  .accountList td:last-child { padding-top:8px }
+}

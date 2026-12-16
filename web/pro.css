@@ -1,0 +1,382 @@
+.logo small {
+  white-space: nowrap;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+}
+@media (min-width: 1011px) {
+  .nav {
+    gap: 6px;
+  }
+  .nav button {
+    padding-inline: 4px;
+    font-size: 14px;
+  }
+  .inner {
+    gap: 18px;
+  }
+  .tools .label {
+    max-width: 76px;
+  }
+}
+@media (min-width: 1011px) and (max-width: 1260px) {
+  .tools .label {
+    display: none;
+  }
+  .nav {
+    gap: 4px;
+  }
+  .inner {
+    width: 96%;
+    gap: 10px;
+  }
+  .nav button {
+    font-size: 13px;
+  }
+  .tools button {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 450px) {
+  .logo small {
+    font-size: 7px;
+  }
+}
+.labLink,
+.labTools,
+.limitBar,
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.labLink {
+  margin: -2px 1px 14px;
+  color: #38625c;
+}
+.labLink b {
+  color: var(--green);
+}
+.labTools {
+  margin-bottom: 18px;
+}
+.labTools .seg {
+  flex-wrap: nowrap;
+}
+.labHead {
+  grid-template-columns: minmax(0, 1.38fr) minmax(375px, 1fr);
+}
+.proHero {
+  gap: 20px;
+}
+.proHero .ball {
+  max-width: 11.8%;
+  width: 62px;
+}
+.proHero .balls {
+  gap: 2.1%;
+}
+.validation,
+.trend,
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  justify-content: space-between;
+}
+.vnums {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.15fr;
+  gap: 8px;
+  color: #63777b;
+  font-size: 13px;
+}
+.vnums strong {
+  display: block;
+  color: #133c39;
+  font-size: clamp(23px, 2.5vw, 34px);
+  line-height: 1.3;
+}
+.vnums > div:first-child strong {
+  color: #00826b;
+}
+.vnums small {
+  color: #748684;
+  font-weight: 400;
+}
+.reference {
+  border-left: 3px solid #63b29d;
+  background: #f1f8f6;
+  padding: 10px 13px;
+  border-radius: 3px 10px 10px 3px;
+}
+.labGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(390px, 1fr);
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.legend {
+  font-size: 12px;
+  gap: 5px;
+  color: #53686c;
+}
+.legend i {
+  width: 13px;
+  height: 3px;
+  background: #00846b;
+  border-radius: 3px;
+}
+.legend i + i {
+  background: #8092be;
+  margin-left: 9px;
+}
+.trend svg[viewBox="0 0 542 208"] {
+  width: 100%;
+  font-size: 11px;
+  fill: #62787b;
+  flex: 1;
+  min-height: 0;
+  max-height: 255px;
+}
+#labIndex {
+  width: 92%;
+  margin: 0 3% 0 5%;
+  accent-color: #0c7964;
+  padding: 0;
+  cursor: ew-resize;
+}
+#labReading {
+  padding: 7px 10px;
+  background: #f2f8f6;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.ranks {
+  font-size: 13px;
+}
+.ranks > div {
+  display: grid;
+  grid-template-columns: 2.85fr repeat(3, 1fr) 1.25fr;
+  text-align: center;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 5px;
+  border-bottom: 1px solid #edf2f1;
+}
+.ranks > div > *:first-child {
+  text-align: left;
+}
+.ranks > div:first-child {
+  font-size: 12px;
+  color: var(--muted);
+}
+.ranks .winner {
+  background: #ddf5ec;
+  color: #086e5a;
+  border-radius: 6px;
+}
+.ranks b {
+  font-weight: 500;
+}
+.ranks .winner b {
+  font-weight: 700;
+}
+.proof {
+  word-break: break-all;
+  font-size: 12px;
+  color: var(--muted);
+}
+.limitBar {
+  padding: 14px 19px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  margin-bottom: 17px;
+  font-size: 13px;
+}
+.limitBar.near {
+  background: #fff7e6;
+  border-color: #efd8aa;
+  color: #83481b;
+}
+.limitBar > div:first-child {
+  min-width: 30%;
+  overflow-wrap: anywhere;
+}
+.meter {
+  height: 5px;
+  border-radius: 5px;
+  background: #e2eeeb;
+  overflow: hidden;
+  margin-top: 7px;
+}
+.meter i {
+  display: block;
+  background: var(--green);
+  height: 100%;
+}
+.near .meter i {
+  background: #cc892f;
+}
+.diagnosis {
+  padding: 14px 0;
+  display: grid;
+  grid-template-columns: 10px 1fr 2fr;
+  gap: 13px;
+  border-bottom: 1px solid #e7efed;
+  align-items: center;
+}
+.diagnosis span:last-child {
+  text-align: right;
+}
+.diagnosis span:first-child {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #0d977b;
+}
+.diagnosis span.caution {
+  background: #dc9226;
+}
+@media (max-width: 960px) {
+  .labGrid,
+  .labHead {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .proHero .balls {
+    max-width: 590px;
+  }
+  .trend svg[viewBox="0 0 542 208"] {
+    flex: none;
+  }
+}
+@media (max-width: 620px) {
+  .labTools {
+    gap: 8px;
+  }
+  .labTools .muted {
+    font-size: 12px;
+  }
+  .ranks,
+  .ranks > div:first-child {
+    font-size: 12px;
+  }
+  .ranks > div {
+    padding: 7px 2px;
+    grid-template-columns: 3.3fr repeat(3, 1fr) 1.4fr;
+  }
+  .validation .row,
+  .trend .row {
+    flex-wrap: wrap;
+  }
+  .vnums {
+    font-size: 12px;
+  }
+  .trend svg[viewBox="0 0 542 208"] {
+    font-size: 15px;
+  }
+  .diagnosis {
+    font-size: 12px;
+    gap: 7px;
+  }
+  .limitBar {
+    gap: 7px;
+    padding: 12px 15px;
+  }
+  .limitBar > div:first-child {
+    width: 100%;
+  }
+  .limitBar .muted {
+    font-size: 12px;
+  }
+  .labLink {
+    font-size: 12px;
+    gap: 1px;
+  }
+  .labLink .link {
+    padding: 4px 0;
+  }
+  .labTools .seg button {
+    font-size: 13px;
+    padding: 6px 11px;
+  }
+  .proHero .ball {
+    width: 11.4%;
+    font-size: 18px;
+  }
+  .proHero h2 {
+    font-size: 18px;
+  }
+  .proHero .plus {
+    font-size: 16px;
+  }
+}
+@media (max-width: 370px) {
+  .ranks > div {
+    font-size: 11px;
+  }
+  .labTools .seg button {
+    padding: 5px 8px;
+  }
+  .labLink .link {
+    font-size: 12px;
+  }
+  .proHero .ball {
+    font-size: 15px;
+  }
+  .proHero .balls {
+    gap: 1.9%;
+  }
+  .proHero .row {
+    gap: 6px;
+  }
+  .proHero h2 {
+    font-size: 16px;
+  }
+  .trend .row {
+    gap: 4px;
+  }
+}
+
+.bands {
+  display: flex;
+  overflow: hidden;
+  border-radius: 12px;
+  margin: 16px 0;
+  height: 12px;
+}
+.partNames {
+  display: flex;
+  gap: 8px 30px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.partNames span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.partNames i {
+  border-radius: 4px;
+  width: 11px;
+  height: 11px;
+}
+@media (max-width: 560px) {
+  .partNames {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .partNames span {
+    display: block;
+  }
+  .partNames i {
+    display: inline-block;
+    margin-right: 4px;
+  }
+}

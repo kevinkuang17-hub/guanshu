@@ -1,0 +1,109 @@
+.closing {
+  background: #f2f8f6;
+  border-radius: 14px;
+  border: 1px solid #dcece7;
+  padding: 16px 19px;
+  margin-top: 14px;
+}
+.closing h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.closeLine {
+  display: grid;
+  grid-template-columns: 1fr repeat(4, 1.1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid #dbeae5;
+  font-variant-numeric: tabular-nums;
+}
+.closing .caption,
+.postBox .caption {
+  margin-top: 10px;
+  line-height: 1.65;
+}
+.closeLine small,
+.closeLine span,
+.postValues span {
+  display: block;
+  font-size: 12px;
+  color: #597371;
+}
+.closeLine strong,
+.postValues b {
+  display: block;
+  color: #143536;
+  font-size: 16px;
+  margin-top: 5px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.closeLine div:nth-child(4) strong {
+  color: #067960;
+}
+.postBox {
+  border-radius: 10px;
+  background: #f2f8f6;
+  padding: 12px 14px;
+  align-self: start;
+  min-width: 0;
+}
+.postBox.waiting {
+  background: #fdf7eb;
+}
+.postBox .row,
+.closing .row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.postBox .outline,
+.postBox details {
+  margin-top: 10px;
+}
+.postValues {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+.postBox .row b {
+  font-size: 14px;
+  color: #096a58;
+}
+.tickets .ticket {
+  min-width: 0;
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.tickets .ticket > .row:last-child {
+  margin-top: auto;
+}
+@media (max-width: 820px) {
+  .closeLine {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .closeLine > div:first-child {
+    grid-column: span 2;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .closing {
+    padding: 14px;
+  }
+  .postValues b,
+  .closeLine strong {
+    font-size: 15px;
+  }
+}
+@media (max-width: 390px) {
+  .closing,
+  .postBox {
+    padding: 12px;
+  }
+  .closeLine strong,
+  .postValues b {
+    font-size: 14px;
+  }
+}

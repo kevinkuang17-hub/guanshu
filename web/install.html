@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>安装观数</title><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/180.png"><meta name="theme-color" content="#0a685a">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6f5;color:#173633;font:16px/1.65 system-ui,sans-serif}main{max-width:790px;margin:clamp(26px,8vh,86px) auto;padding:0 18px calc(25px + env(safe-area-inset-bottom))}header{display:flex;gap:18px;align-items:center}header img{border-radius:17px}h1,h2,p{margin:0}h1{font-size:25px}h2{font-size:19px}p{font-size:14px;color:#4d6764}section{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:24px 0}article{padding:24px;background:white;border-radius:20px;border:1px solid #dae6e1;display:flex;flex-direction:column;gap:14px}article img{width:min(88%,208px);margin:0 auto}a,button{color:#086c5b;font:inherit}button,.primary{cursor:pointer;display:block;border:0;background:#087762;color:white;text-decoration:none;padding:12px 16px;text-align:center;border-radius:12px}button[hidden],.hidden{display:none}.end{margin-top:auto}small{color:#586d6a}footer{text-align:center}footer p{margin-top:14px}.badge{font-size:12px;color:#0a685a;letter-spacing:.1em;font-weight:bold}body.mobile section{grid-template-columns:1fr}body.mobile main{max-width:520px}body.mobile article img{display:none}body.mobile article:not(.target){display:none}
+@media(max-width:620px){section{grid-template-columns:1fr}article{padding:19px}}
+</style></head><body><main><header><img src="/icons/180.png" width="64" height="64" alt=""><div><div class="badge">GUANSHU　/　安装中心</div><h1>把观数添加到主屏幕</h1></div></header>
+<section><article id="android"><h2>Android</h2><img src="/android.svg" alt="安卓安装二维码">
+<p>用 Chrome 打开此页。点击安装按钮，或在浏览器菜单中选择「添加到主屏幕」和「安装」。启动后使用自己的账户登录。</p><button hidden id="install" class="end">安装观数</button><p id="hint" role="status"></p></article>
+<article id="ios"><h2>iPhone 和 iPad</h2><img src="/ios.svg" alt="苹果安装二维码">
+<p>用 Safari 打开观数首页，点击「分享」和「添加到主屏幕」，按提示启用网页 App。</p>
+<!--PROFILE--><a class="primary end" href="/">打开观数首页</a></article></section>
+<footer><a href="/">进入观数</a>　<a href="/install">查看两个平台</a><p>二维码只含本站安装地址。不会要求安装根证书、设备管理或 VPN。安装本身不会登录账号。</p><p>© 2026 观数 GUANSHU · 仅限成年人私人使用<br>访问经 Cloudflare 代理。安装页不包含个人账号信息。</p></footer></main>
+<script nonce="APP_NONCE">
+const platform=location.pathname.split('/')[2],install=document.querySelector('#install');
+if(['ios','android'].includes(platform)){document.body.classList.add('mobile');document.getElementById(platform).classList.add('target')}
+let request;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();request=e;install.hidden=false});
+install.onclick=async()=>{if(request){await request.prompt();const result=await request.userChoice;document.querySelector('#hint').textContent=result.outcome==='accepted'?'安装请求已确认。':'已取消安装，仍可使用浏览器菜单。';install.hidden=true;request=null}};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
+</script></body></html>

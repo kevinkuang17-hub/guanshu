@@ -1,0 +1,160 @@
+.clockPanel {
+  background: linear-gradient(115deg, #103338, #075f54);
+  color: white;
+  border-radius: 18px;
+  padding: 20px 24px;
+  margin-bottom: 16px;
+}
+.clockPanel .caption,
+.clockPanel small {
+  color: #c3e4de;
+}
+.clockPanel button {
+  color: white;
+  background: transparent;
+  border-color: #6aa29a;
+}
+.moments,
+.feedGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+.moments strong {
+  display: block;
+  font-weight: 550;
+  margin-top: 6px;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.feedCard {
+  padding: 15px;
+  border-radius: 12px;
+  border: 1px solid #dceae7;
+  background: #f7faf9;
+  overflow-wrap: anywhere;
+}
+.feedCard .row,
+.clockPanel .row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.feedCard h3 {
+  font-size: 23px;
+  margin: 13px 0 4px;
+}
+.lag,
+.good {
+  font-size: 12px;
+  color: #00765c;
+}
+.lag {
+  color: #a55203;
+}
+.feedCard details {
+  font-size: 13px;
+  color: #06765d;
+  margin-top: 14px;
+}
+.feedCard summary {
+  cursor: pointer;
+}
+.event24 {
+  display: flex;
+  gap: 16px;
+  margin: 9px 0;
+  font-size: 14px;
+}
+.event24 time {
+  color: #638081;
+  flex-shrink: 0;
+}
+.proof24 {
+  overflow-wrap: anywhere;
+}
+.proof24 pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f2f7f6;
+  padding: 12px;
+  border-radius: 10px;
+  max-height: 205px;
+  overflow: auto;
+  font-size: 13px;
+}
+.proof24 code {
+  font-size: 11px;
+  color: #466;
+}
+#proofSearch {
+  margin-top: 16px;
+  border-top: 1px solid #e3ece9;
+  padding: 15px 0 2px;
+}
+@media (max-width: 540px) {
+  .clockPanel {
+    padding: 16px;
+  }
+  .moments > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 9px;
+  }
+  .moments strong {
+    font-size: 14px;
+    margin: 0;
+  }
+  .event24 {
+    font-size: 12px;
+    gap: 8px;
+  }
+  .clockPanel .row {
+    font-size: 12px;
+  }
+}
+.auth25 p {
+  line-height: 1.7;
+  color: #405f61;
+  font-size: 14px;
+}
+.auth25 a {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 13px 0;
+  border-top: 1px solid #e1ecea;
+  color: #08715e;
+  font-size: 14px;
+}
+.auth25 a span {
+  margin-left: auto;
+  color: #4c6b69;
+  font-size: 12px;
+}
+.auth25 details {
+  margin-top: 16px;
+  color: #08715e;
+  font-size: 14px;
+  cursor: pointer;
+}
+.mo26 {
+  margin-top: 14px;
+  color: #086a58;
+  font-size: 14px;
+  cursor: pointer;
+}
+.mo26 .table {
+  overflow: auto;
+}
+@media (max-width: 540px) {
+  .panel .moments > div {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .panel .moments > div strong {
+    font-size: 13px;
+  }
+}

@@ -1,0 +1,123 @@
+#kindPicker .caption {
+  margin-top: 8px;
+}
+.bankMode {
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.manyBalls {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+.manyBalls span {
+  background: #ddf3ec;
+  color: #0a544d;
+  border-radius: 50%;
+  width: 31px;
+  height: 31px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 650;
+}
+.manyBalls .bankBall,
+#choices .banker {
+  background: #ffdfaa;
+  color: #713800;
+  box-shadow: inset 0 0 0 1px #e5b860;
+}
+.ruleCheck:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #39565b;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.ruleCheck input {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  accent-color: #00775f;
+}
+.claimNote {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #436159;
+  background: #fff;
+  padding: 9px;
+  border-radius: 8px;
+  line-height: 1.6;
+}
+.claimNote.urgent {
+  color: #8a4600;
+  background: #fff1d6;
+}
+.ruleGuide a {
+  display: block;
+  font-size: 14px;
+  margin: 8px 0;
+  color: #066d5d;
+}
+.breakdown {
+  margin: 12px 0;
+  max-width: 100%;
+  overflow: auto;
+}
+.breakdown table,
+.ruleGuide table {
+  min-width: 0;
+  width: 100%;
+}
+.breakdown td,
+.breakdown th,
+.ruleGuide td,
+.ruleGuide th {
+  font-size: 13px;
+  padding: 9px 5px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.breakdown .table,
+.ruleGuide .table {
+  min-width: 0;
+}
+@media (max-width: 430px) {
+  .breakdown td,
+  .breakdown th,
+  .ruleGuide td,
+  .ruleGuide th {
+    font-size: 12px;
+    padding: 8px 3px;
+  }
+  .ruleCheck input {
+    height: 18px;
+    width: 18px;
+  }
+  .manyBalls span {
+    width: 27px;
+    height: 27px;
+    font-size: 13px;
+  }
+}
+.ticketCalculation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.card .row:has([data-act="rules23"]) {
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+  gap: 8px;
+}
+.ruleCheck input[type="checkbox"] {
+  padding: 0;
+  min-width: 17px;
+}

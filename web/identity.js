@@ -1,0 +1,415 @@
+let token = "",
+  boot = "",
+  pending = "",
+  formMode = "login",
+  accessTime = Date.now(),
+  idleMinutes = 15, expiresAt = Infinity,
+  lastSent = 0;
+let ticketMonth = "",
+  ticketIssue = "",
+  ticketNo = 0,
+  ticketEdit = null,
+  chosen = [],
+  busy = false;
+const field = (title, name, attrs = "", val = "") =>
+  '<label class="field"><span>' +
+  title +
+  '</span><input name="' +
+  name +
+  '" ' +
+  attrs +
+  ' value="' +
+  safe(val) +
+  '" required></label>';
+const pwField = (title = "密码", name = "password") =>
+  field(
+    title,
+    name,
+    'type="password" maxlength="128" autocomplete="current-password"',
+  );
+const otpField = () =>
+  field(
+    "验证器动态码",
+    "code",
+    'inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6 位数字"',
+  );
+const userField = () =>
+  field(
+    "用户名",
+    "name",
+    'autocomplete="username" maxlength="24" pattern="[a-zA-Z0-9_]{3,24}" placeholder="3–24 位字母、数字或下划线"',
+  );
+const submit = (label) =>
+  '<div class="error" role="alert"></div><button class="btn wide" type="submit">' +
+  label +
+  "</button>";
+const authForm = (id, content, label) =>
+  '<form class="entry" id="' + id + '">' + content + submit(label) + "</form>";
+function putToken(t, minutes = 15) {
+  idleMinutes = minutes;
+  expiresAt = Date.now() + 43200000;
+  token = t;
+  accessTime = Date.now();
+  lastSent = 0;
+  try {
+    if (t) sessionStorage.setItem("auth12", t);
+    else sessionStorage.removeItem("auth12");
+  } catch {}
+}
+function forget() {
+  putToken("");
+  d = null;
+  notified = "";
+  ticketEdit = null;
+  bookCurrency = "";
+  edit = null;
+  ticketMonth = ticketIssue = keyword = pending = "";
+  chosen = [];
+  page = reg = offset = kind = ticketNo = 0;
+  modal.close();
+  modal.innerHTML = "";
+  $("#toast").textContent = "";
+}
+function authBox(title, sub, s) {
+  app.innerHTML =
+    '<main class="gateway"><section class="card gate"><div class="brand">' +
+    ico("shield") +
+    " 观数　/　个人空间</div><h1>" +
+    title +
+    '</h1><p class="muted">' +
+    sub +
+    "</p>" +
+    s +
+    '</section><div class="caption">专属账户访问　·　密码与动态码双重验证</div><a class="installLink" href="/install">手机安装中心 ↗</a>' +
+    rights() +
+    "</main>";
+}
+function showAuth(mode = "login", msg = "") {
+  formMode = mode;
+  const setup = mode === "owner",
+    join = mode === "join",
+    recover = mode === "recover",
+    login = mode === "login";
+  const text = setup
+    ? "首次启动将创建唯一管理员。请设置独立密码并准备好手机验证器。"
+    : join
+      ? "使用管理员提供的用户名和一次性邀请码。"
+      : recover
+        ? "使用密码与一枚恢复码重新绑定验证器。绑定后原验证器和所有旧恢复码会失效。"
+        : "输入账号密码和验证器 App 当前显示的动态码。";
+  let fields =
+    userField() +
+    (join ? field("邀请码", "proof", 'autocomplete="off"') : "") +
+    (login || recover
+      ? pwField()
+      : field(
+          "新密码",
+          "password",
+          'type="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="至少 12 个字符"',
+        ) +
+        field(
+          "确认密码",
+          "repeat",
+          'type="password" autocomplete="new-password"',
+        )) +
+    (recover
+      ? field(
+          "一次性恢复码",
+          "proof",
+          'autocomplete="off" placeholder="16 位恢复码"',
+        )
+      : login
+        ? otpField()
+        : "");
+  authBox(
+    setup
+      ? "创建管理员"
+      : join
+        ? "激活成员账号"
+        : recover
+          ? "找回二次认证"
+          : "登录观数",
+    text,
+    (msg ? '<div class="warn">' + safe(msg) + "</div>" : "") +
+      (setup && !boot
+        ? '<div class="warn">请使用管理员首次设置链接。</div>'
+        : authForm(
+            "auth",
+            fields,
+            login ? "安全登录" : "下一步 · 绑定验证器",
+          )) +
+      (setup
+        ? ""
+        : login
+          ? row(
+              btn("使用邀请激活", "auth:join", "link"),
+              btn("无法使用验证器", "auth:recover", "link"),
+            )
+          : btn("返回登录", "auth:login", "link")),
+  );
+}
+function enroll(info) {
+  pending = info.handle;
+  const cells = info.qr
+    .flatMap((line, y) =>
+      Array.from(line, (v, x) =>
+        v === "1" ? "M" + x + " " + y + "h1v1h-1z" : "",
+      ),
+    )
+    .join("");
+  authBox(
+    "绑定验证器",
+    "用手机验证器扫描二维码，或手动输入下方密钥。请勿转发。此步骤在 10 分钟内有效。",
+    '<svg class="qr" role="img" aria-label="服务生成的验证器二维码" viewBox="0 0 ' +
+      info.qr.length +
+      " " +
+      info.qr.length +
+      '" shape-rendering="crispEdges"><path d="' +
+      cells +
+      '"/></svg><code class="secret">' +
+      info.secret +
+      "</code>" +
+      authForm("confirm", otpField(), "验证并启用二次认证") +
+      btn("返回", "auth:" + formMode, "link"),
+  );
+}
+function showCodes(codes) {
+  authBox(
+    "妥善保存恢复码",
+    "恢复码只显示一次。每一枚都可以配合密码重新绑定验证器，请在其他安全位置保存。",
+    '<div class="codes">' +
+      codes.map((c) => "<code>" + c + "</code>").join("") +
+      "</div>" +
+      btn("我已保存，进入观数", "enter", "btn wide"),
+  );
+}
+async function api(path = "/api", obj, region = reg, check = false) {
+  const before = token;
+  const sent = accessTime;
+  const active = sent > lastSent && path !== "/public";
+  const r = await fetch(path, {
+    method: obj ? "POST" : "GET",
+    headers: {
+      Authorization: "Bearer " + token,
+      "Content-Type": "application/json",
+      "X-Market": region ? "MO" : "HK",
+      "X-Revision": check ? d?.revision || "" : "",
+      "X-Activity": active ? "1" : "0",
+    },
+    body: obj ? JSON.stringify(obj) : null,
+    cache: "no-store",
+  });
+  const result = await r.json();
+  if (before !== token) throw Error("登录状态已变化");
+  if (r.status === 401) {
+    forget();
+    showAuth("login", "会话已失效，请重新登录。");
+    throw Error("会话已失效");
+  }
+  if (!r.ok) throw Error(result.error || "操作未完成，请检查输入或本地服务");
+  if (active) lastSent = Math.max(lastSent, sent);
+  const limit = path === "/session" ? result : result.limits;
+  if (limit && before) {
+    idleMinutes = limit.minutes;
+    expiresAt = Math.min(expiresAt, Date.now() + limit.remaining * 1000);
+    if (sent === accessTime && !active)
+      accessTime = Math.min(accessTime, Date.now() - limit.inactive * 1000);
+  }
+  return result;
+}
+async function startAuth() {
+  boot = location.hash.slice(1);
+  history.replaceState(null, "", "/");
+  try {
+    const r = await api("/public");
+    if (r.setup) return showAuth("owner");
+    boot = "";
+    try {
+      putToken(sessionStorage.getItem("auth12") || "");
+    } catch {}
+    if (token) {
+      lastSent = accessTime;
+      await api("/session", {});
+      await reload();
+    }
+    else showAuth();
+  } catch (e) {
+    if (!token && document.querySelector("#login")) return;
+    authBox(
+      "无法连接",
+      "请确认服务在线并检查网络。",
+      btn("重试", "retry", "btn"),
+    );
+  }
+}
+function security() {
+  if (snapshot)
+    return card(
+      '<h2>账户与安全</h2><p class="pad">离线演示不接收密码、密钥或真实账户信息。正式版需用密码和验证器登录，管理员可邀请普通或只读成员、停用账号和撤销会话。敏感操作须再次输入密码和新动态码。闲置退出可选 5、15 或 30 分钟，单次登录上限 12 小时。</p>',
+    );
+  const u = d.me;
+  const members = u.admin
+    ? card(
+        row(
+          "<h2>用户管理</h2>",
+          '<div class="flex">' +
+            btn("刷新", "refresh", "outline") +
+            btn("邀请成员", "manage:invite", "btn") +
+            "</div>",
+        ) +
+          securityTable(
+            ["用户名", "身份", "状态", "最近登录", "操作"],
+            d.members.map((m) => [
+              safe(m.name),
+              m.admin ? "管理员" : m.readonly ? "只读成员" : "普通成员",
+              tag(m.enabled ? "启用" : "停用"),
+              fmt(m.last),
+              m.admin
+                ? "当前账号"
+                : btn(
+                    m.enabled ? "停用" : "启用",
+                    "manage:" +
+                      (m.enabled ? "disable" : "enable") +
+                      ":" +
+                      m.name,
+                    "outline",
+                  ) + btn("强制退出", "manage:revoke:" + m.name) +
+                    btn(m.readonly ? "允许编辑" : "设为只读",
+                      "manage:" + (m.readonly ? "member:" : "reader:") + m.name),
+            ]),
+          ) +
+          d.invites
+            .map((x) =>
+              row(
+                "<b>" + safe(x.name) + "</b>",
+                muted((x.readonly ? "只读" : "普通") + "成员待激活 · " + fmt(x.until) + " 失效") +
+                  btn("撤回", "manage:cancel:" + x.name),
+              ),
+            )
+            .join("") +
+          '<p class="caption pad">成员只能访问自己的个人记录。只读成员可以查看、导出和管理本人安全设置。变更权限或停用时立即撤销该账号的全部登录。</p>',
+      )
+    : "";
+  return (
+    card(
+      row(
+        "<h2>" +
+          safe(u.name) +
+          "　" +
+          tag(u.admin ? "管理员" : u.readonly ? "只读成员" : "普通成员") +
+          "</h2>",
+        btn("退出登录", "logout", "outline"),
+      ) +
+        '<div class="pad">' +
+        tag(ico("shield") + "验证器已绑定") +
+        '</div><p class="muted pad">最近登录 ' +
+        fmt(u.last) +
+        '　·　闲置 ' + u.idle + ' 分钟后退出，单次会话最长 12 小时。</p><div class="flex wrap pad">' +
+        btn("自动退出设置", "manage:idle", "outline") +
+        btn("导出本人数据", "manage:export", "outline") +
+        btn("修改密码", "manage:password", "outline") +
+        btn("退出所有会话", "manage:logoutAll", "outline") +
+        "</div>",
+    ) +
+    (snapshot
+      ? ""
+      : card(
+          '<h2>手机安装</h2><p class="pad muted">在手机上打开安装中心或扫描对应平台二维码。设备需要独立登录。</p><a class="outline pad installLink" href="/install">打开安装中心 ↗</a>',
+        )) +
+    card(
+      row("<h2>我的登录会话</h2>", btn("更新列表", "sessions", "outline")) +
+        securityTable(
+          ["会话编号", "登录时间", "最近操作", ""],
+          d.sessions.map((x) => [
+            safe(x.id),
+            fmt(x.created),
+            fmt(x.active),
+            x.here
+              ? tag("当前会话")
+              : btn("退出此会话", "manage:endSession:" + x.id, "outline"),
+          ]),
+        ) +
+        cap("时间为香港时间。退出指定会话需确认密码和新动态码，不影响其他登录。"),
+    ) +
+    members +
+    card(
+      "<h2>我的安全记录</h2>" +
+        d.events
+          .map(
+            (l) =>
+              '<div class="log"><time>' +
+              fmt(l.time) +
+              "</time><span>" +
+              safe(l.label) +
+              "</span></div>",
+          )
+          .join(""),
+    )
+  );
+}
+function management(op, target) {
+  const label = {
+    idle: "自动退出设置",
+    member: "允许编辑并强制退出",
+    reader: "设为只读并强制退出",
+    endSession: "退出指定会话",
+    export: "导出本人数据",
+    invite: "邀请成员",
+    password: "修改密码",
+    logoutAll: "退出所有会话",
+    cancel: "撤回邀请",
+    disable: "停用账号",
+    enable: "启用账号",
+    revoke: "强制退出",
+  }[op];
+  openBox(
+    label + (target ? " · " + safe(target) : ""),
+    authForm(
+      "manage",
+      '<input type="hidden" name="op" value="' +
+        op +
+        '">' +
+        (op === "invite"
+          ? field(
+              "成员用户名",
+              "target",
+              'pattern="[a-zA-Z0-9_]{3,24}" placeholder="3–24 位字母、数字或下划线"',
+            )
+          : '<input type="hidden" name="target" value="' +
+            safe(target || "") +
+            '">') +
+        (op === "invite" ? '<label class="field"><span>成员权限</span><select name="role"><option value="member">普通成员 · 可编辑本人记录</option><option value="reader">只读成员 · 仅查看和导出</option></select></label>' : "") +
+        (op === "idle" ? '<label class="field"><span>无操作后自动退出</span><select name="minutes">' +
+          [5,15,30].map(m=>'<option value="'+m+'" '+(m===d.me.idle?'selected':'')+'>'+m+' 分钟</option>').join("") + '</select></label>' : "") +
+        pwField("请确认自己的密码") + otpField() +
+        cap("请输入未使用过的 6 位动态码。刚登录或操作过，请等验证器刷新。") +
+        (op === "password"
+          ? field(
+              "新密码",
+              "new",
+              'type="password" minlength="12" autocomplete="new-password"',
+            ) +
+            field(
+              "确认新密码",
+              "repeat",
+              'type="password" autocomplete="new-password"',
+            )
+          : "") +
+        cap(
+          op === "invite"
+            ? "仅生成 24 小时有效的一次性邀请码，不发送任何消息。"
+            : op === "export"
+              ? "导出两地的个人预判、策略、预算和账本，JSON 文件未加密。"
+              : "此操作会立即生效。",
+        ),
+      label,
+    ),
+  );
+}
+function securityTable(labels, records) {
+  return '<div class="table accountList"><table><thead><tr>' +
+    labels.map(x => '<th>' + x + '</th>').join('') +
+    '</tr></thead><tbody>' + records.map(row => '<tr>' +
+      row.map((x,i) => '<td data-label="' + labels[i] + '">' + x + '</td>').join('') +
+    '</tr>').join('') + '</tbody></table></div>';
+}

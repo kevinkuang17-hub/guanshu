@@ -1,0 +1,40 @@
+name: guanshu
+services:
+  app:
+    image: guanshu-app:2.8.2
+    pull_policy: never
+    build: .
+    restart: unless-stopped
+    init: true
+    environment:
+      PUBLIC_ORIGIN: https://guanshu.aikstar.com
+    volumes:
+      - data:/data
+      - ./deploy:/srv/guanshu/deploy:ro
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD","python","-c","import http.client; c=http.client.HTTPConnection('127.0.0.1',8765,timeout=3);c.request('GET','/public',headers={'Host':'guanshu.aikstar.com','X-Forwarded-Proto':'https'});assert c.getresponse().status==200"]
+      interval: 25s
+      timeout: 5s
+      start_period: 12s
+      retries: 4
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.0
+    command: ["tunnel","--no-autoupdate","run","--token-file","/run/secrets/tunnel"]
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    secrets: [tunnel]
+    user: "${TUNNEL_UID:-65532}:${TUNNEL_GID:-65532}"
+    cap_drop: [ALL]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+secrets:
+  tunnel:
+    file: ./secrets/tunnel.token
+volumes:
+  data:

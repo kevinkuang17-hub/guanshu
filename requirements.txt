@@ -1,0 +1,4 @@
+cryptography>=44,<51
+
+qrcode>=8.1,<9
+waitress>=3.0.2,<4
