@@ -62,6 +62,7 @@ def html(snapshot=None):
                     "sources",
                     "max",
                     "ultra",
+                    "longrun",
                     "study",
                     "plan",
                     "pro",
@@ -316,7 +317,8 @@ if __name__ == "__main__":
             webbrowser.open(app.setup_link())
     threading.Thread(target=e.loop, daemon=True).start()
     threading.Thread(target=app.accounts.mo.loop, daemon=True).start()
-    import drawlive
+    import drawlive, longrun
+    threading.Thread(target=longrun.loop, args=(e,app.accounts.mo),daemon=True).start()
     threading.Thread(target=drawlive.loop, args=(app.accounts.mo,), daemon=True).start()
     threading.Thread(target=maxcheck.loop, args=(e,app.accounts.mo), daemon=True).start()
     threading.Thread(target=official.loop, args=(e,), daemon=True).start()

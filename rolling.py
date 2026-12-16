@@ -48,52 +48,7 @@ def _replay(data, exclude):
         return dict(
             ready=False, required=intelligence.MINIMUM + min(SIZES), count=len(data)
         )
-    rows = [dict(market=m, id=k, balls=list(b)) for m, k, b in data]
-    # The first 124 rows warm up the longest candidate including the adaptive weights.
-    offset = intelligence.SCREEN + intelligence.HOLDOUT
-    sims = {
-        w: model.run(
-            rows,
-            None,
-            dict(model.DEFAULT, window=w, exclude=list(exclude)),
-            limit=size + offset,
-        )["back"]
-        for w in intelligence.WINDOWS
-    }
-    sums = {
-        (w, k): list(accumulate((x["scores"][k]["n"] for x in sim), initial=0))
-        for w, sim in sims.items()
-        for k in intelligence.MODES
-    }
-    joint = intelligence.joint_sums(sims)
-    trials = []
-    for i in range(size):
-        # Never include the 60 held-out outcomes or target outcome in the selection score.
-        board = intelligence.ranking(sums, i)
-        top = board[0]
-        w, k = top["window"], top["mode"]
-        record = sims[w][i + offset]
-        predicted = record["picks"][k]
-        baseline = record["picks"]["random"]
-        score = record["scores"][k]
-        alt = intelligence.ranking(joint,i)[0]
-        alternate = sims[alt["window"]][i+offset]["scores"][alt["mode"]]
-        trials.append(
-            dict(
-                id=record["id"],
-                numbers=predicted,
-                control=baseline,
-                window=w,
-                mode=k,
-                n=score["n"],
-                joint=alternate["n"],jointSpecial=alternate["special"],
-                special=score["special"],
-                base=record["scores"]["random"]["n"],
-                strategy=k + str(w),
-                blocks=top["blocks"],
-                margin=top["median"] - board[1]["median"],
-            )
-        )
+    trials = trials_for(data, exclude)
     reports = {}
     for n in available:
         tail = trials[-n:]
@@ -194,3 +149,56 @@ def calibrated(records):
         )
         reports[n] = s
     return reports
+
+
+def trials_for(data, exclude):
+    size = len(data) - intelligence.MINIMUM
+    rows = [dict(market=m, id=k, balls=list(b)) for m, k, b in data]
+    # The first 124 rows warm up the longest candidate including the adaptive weights.
+    offset = intelligence.SCREEN + intelligence.HOLDOUT
+    sims = {
+        w: model.run(
+            rows,
+            None,
+            dict(model.DEFAULT, window=w, exclude=list(exclude)),
+            limit=size + offset,
+        )["back"]
+        for w in intelligence.WINDOWS
+    }
+    sums = {
+        (w, k): list(accumulate((x["scores"][k]["n"] for x in sim), initial=0))
+        for w, sim in sims.items()
+        for k in intelligence.MODES
+    }
+    joint = intelligence.joint_sums(sims)
+    trials = []
+    for i in range(size):
+        # Never include the 60 held-out outcomes or target outcome in the selection score.
+        board = intelligence.ranking(sums, i)
+        top = board[0]
+        w, k = top["window"], top["mode"]
+        record = sims[w][i + offset]
+        predicted = record["picks"][k]
+        baseline = record["picks"]["random"]
+        score = record["scores"][k]
+        alt = intelligence.ranking(joint,i)[0]
+        alternate = sims[alt["window"]][i+offset]["scores"][alt["mode"]]
+        trials.append(
+            dict(
+                id=record["id"],
+                numbers=predicted,
+                control=baseline,
+                window=w,
+                mode=k,
+                n=score["n"],
+                freq60=sims[60][i+offset]["scores"]["freq"]["n"],
+                decay60=sims[60][i+offset]["scores"]["decay"]["n"],
+                joint=alternate["n"],jointSpecial=alternate["special"],
+                special=score["special"],
+                base=record["scores"]["random"]["n"],
+                strategy=k + str(w),
+                blocks=top["blocks"],
+                margin=top["median"] - board[1]["median"],
+            )
+        )
+    return trials

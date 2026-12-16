@@ -6,11 +6,11 @@ docker compose version >/dev/null
 case "${1:-build}" in
  build) docker compose build app ;;
  offline)
-   [[ -f GuanShu-4.2.0-images-amd64.tar.xz && "$(uname -m)" == x86_64 ]] || { echo "请在 x86_64 主机把镜像包放在脚本旁并命名为 GuanShu-4.2.0-images-amd64.tar.xz"; exit 1; }
+   [[ -f GuanShu-4.3.0-images-amd64.tar.xz && "$(uname -m)" == x86_64 ]] || { echo "请在 x86_64 主机把镜像包放在脚本旁并命名为 GuanShu-4.3.0-images-amd64.tar.xz"; exit 1; }
    sha256sum --check images.sha256
-   docker load --input GuanShu-4.2.0-images-amd64.tar.xz
+   docker load --input GuanShu-4.3.0-images-amd64.tar.xz
    ;;
- start) docker image inspect guanshu-app:4.2.0 >/dev/null ;;
+ start) docker image inspect guanshu-app:4.3.0 >/dev/null ;;
  *) echo '用法 bash deploy.sh [build|offline|start]'; exit 1 ;;
 esac
 mkdir -p secrets deploy

@@ -1,0 +1,4 @@
+services:
+  app:
+    image: guanshu-app:4.2.0
+    pull_policy: never

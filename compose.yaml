@@ -1,7 +1,7 @@
 name: guanshu
 services:
   app:
-    image: guanshu-app:4.2.0
+    image: guanshu-app:4.3.0
     pull_policy: never
     build: .
     restart: unless-stopped

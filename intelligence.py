@@ -117,10 +117,13 @@ def prediction(rows, upcoming, config):
     c = dict(mode=s["mode"], window=s["window"], exclude=s["excluded"])
     nxt = model.run(rows, upcoming, c, limit=1)["next"]
     joint = report["joint"]
-    alt = model.run(rows,upcoming,dict(c,window=joint["window"]),limit=1)["next"]
+    alt = nxt if c["window"]==joint["window"] else model.run(rows,upcoming,dict(c,window=joint["window"]),limit=1)["next"]
+    fixed = (nxt if c["window"]==60 else alt if joint["window"]==60 else
+             model.run(rows,upcoming,dict(c,window=60),limit=1)["next"])
     return dict(
         s,
         numbers=nxt["picks"][s["mode"]],
+        observer=dict(version=OBSERVER_VERSION,numbers=fixed["picks"]["decay"]),
         challenger=dict(version=JOINT_VERSION, mode=joint["mode"], window=joint["window"],
                         numbers=alt["picks"][joint["mode"]]),
         control=nxt["picks"]["random"],
@@ -163,6 +166,7 @@ def ranking(totals, start):
 
 
 JOINT_VERSION = "joint-120-v1"
+OBSERVER_VERSION = "decay-60-v1"
 
 
 def joint_sums(runs):

@@ -21,9 +21,11 @@ function maxSources(){
   if(snapshot)return "";
   const history=d.health||[], last=history.at(-1);
   const rows=Object.entries(d.maxChecks||{}).map(([k,x])=>{
+    const trust=!x.current?"暂不可核验":x.conflicts?"有差异待复核":x.lag?"历史参考":"已跟上且一致";
     const pct=x.compared?100*x.matches/x.compared:0;
     const status=!x.attempt?"等待首检":!x.ok?x.error+(x.at?" · 展示上次结果":""):!x.current?"等待重新核对":x.lag?"落后 "+x.lag+" 期":"已核至 "+x.latest;
     return '<article class="maxSource"><div class="row"><b>'+maxNames[k]+'</b><span class="'+(!x.current||x.lag?"lag":"good")+'">'+safe(status)+'</span></div>'+
+      cap("参考库状态 · "+trust)+
       (x.compared?'<div class="maxCount"><strong>'+x.matches.toLocaleString()+'</strong> / '+x.compared.toLocaleString()+' 期日期与号码一致</div>'+
       '<div class="maxMeter"><i style="width:'+pct+'%"></i></div>'+
       '<p>一致率 '+pct.toFixed(2)+'%　'+(x.payouts?'另核对 '+x.payouts+' 项派彩　':'')+(x.conflicts?'发现 '+x.conflicts+' 处差异':'无差异')+'</p>'+
@@ -104,9 +106,11 @@ function cashHistory(pairs){
     if(!done.length)return "";
     const sum=(name,field)=>done.reduce((s,r)=>s+BigInt(r[name].actual[k][field]),0n);
     const a=sum("system","net"),b=sum("person","net");
+    const roi=name=>privateMode?"••••":(Number(sum(name,"net")*10000n/sum(name,"cost"))/100).toFixed(2)+"%";
     return '<h3>'+k+' 同期实收 · '+done.length+' 期</h3>'+
       '<p>系统成本 '+money(sum("system","cost"),k)+' · 净额 '+money(a,k)+
       '<br>个人成本 '+money(sum("person","cost"),k)+' · 净额 '+money(b,k)+'</p>'+
+      cap("实收净额 / 成本　系统 "+roi("system")+" · 个人 "+roi("person"))+
       cap("仅计双方号码不同且均已登记全部实收的期次。"+(privateMode?"":"累计净额"+verdict(a,b)));
   }).join("");
 }

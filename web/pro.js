@@ -29,6 +29,9 @@ function advancedDetail(x) {
         p.digest.slice(0, 12),
     ) +
     (x.actual ? compareNumbers(p.numbers, x.actual, p) : "") +
+    (p.observer && x.actual ? '<details><summary>近期加权观察 · 开奖前已锁定</summary>'+
+      balls(p.observer.numbers)+cap(safe(p.observer.version)+" · 正码命中 "+p.observer.numbers.slice(0,6).filter(n=>x.actual.slice(0,6).includes(n)).length+
+      " 个 · 特别号"+(p.observer.numbers[6]===x.actual[6]?"命中":"未中"))+"</details>" : "")+
     (p.challenger && x.actual ? '<details><summary>双目标候选 · 开奖前已锁定</summary>'+
       balls(p.challenger.numbers)+cap("正码命中 "+p.challenger.numbers.slice(0,6).filter(n=>x.actual.slice(0,6).includes(n)).length+
       " 个 · 特别号"+(p.challenger.numbers[6]===x.actual[6]?"命中":"未中"))+"</details>" : "")
@@ -114,7 +117,7 @@ function labHero() {
         "</h2>" +
         tag(p ? status : "等待") +
         "</div>",
-      muted("ULTRA　4.2.0"),
+      muted("ULTRA　4.3.0"),
     ) +
     (p
       ? balls(p.numbers)
@@ -418,6 +421,7 @@ function labPage() {
   const tabs = seg(
     [
       [3, "滚动验证"],
+      ...(!snapshot ? [[4,"长期验证"]] : []),
       [0, "固定验证"],
       [1, "锁定实测"],
       [2, "运行诊断"],
@@ -430,6 +434,7 @@ function labPage() {
     tabs +
     muted("个人策略与自动策略分别记录，历史命中无法保证未来结果。") +
     "</div>";
+  if (labTab === 4) return intro + longDashboard();
   if (labTab === 3) return intro + rollingDashboard();
   if (labTab === 2) return intro + maxSources() + diagnostics() + archivePanel();
   if (labTab === 1) return intro + accuracyPanel(d.accuracy?.live,true) + jointCard(d.accuracy?.prospective,true) + maxLive() + labHistory();

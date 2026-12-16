@@ -213,3 +213,18 @@
 .jointRow{display:grid;grid-template-columns:1.12fr 1fr 1fr;align-items:center;text-align:right;gap:6px;font-size:14px;font-variant-numeric:tabular-nums;line-height:1.65;border-bottom:1px solid #e1ebe8;padding:10px 0}
 .jointRow>:first-child{text-align:left}.jointRow b{color:#075e51}.jointCard summary{color:#075e51;cursor:pointer}
 @media(max-width:470px){.jointRow{font-size:13px}}
+.labTools .seg{flex-wrap:wrap}
+.longStudy>.row{flex-wrap:wrap;gap:8px}
+.longGrid{display:grid;grid-template-columns:1.12fr repeat(3,1fr);font-variant-numeric:tabular-nums;font-size:14px;margin:12px 0}
+.longGrid>*{padding:12px 4px;border-bottom:1px solid #dfebe9;text-align:right}
+.longGrid>:nth-child(4n+1){text-align:left}
+.longGrid b{background:#f1f8f6;font-weight:500}
+.longGrid strong,.longLegend{color:#087762}
+.longLegend span{color:#4569ad}
+.longTrend>div{display:grid;align-items:center;grid-template-columns:4em 1fr 5em;font-size:13px;margin:8px 0}
+.longTrend small{text-align:right;font-variant-numeric:tabular-nums;line-height:1.35}
+.longTrend i{display:block;height:9px;border-radius:0 4px 4px 0;margin:4px 0;background:#087762}
+.longTrend i+i{background:#4569ad}
+.longPeriod{padding:12px 0;border-top:1px solid #dfebe9}
+.longPeriod summary{cursor:pointer;color:#075e51;font-weight:600}
+@media(max-width:480px){.longGrid{font-size:12px}.longGrid>*{padding:10px 1px}.labTools .seg button{flex:auto}}
