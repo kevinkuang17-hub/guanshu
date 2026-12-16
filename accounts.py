@@ -556,6 +556,7 @@ class Accounts:
         u = self.users[name]
         data = regional.view(name)
         data["integrity"] = ultra.dashboard(data)
+        data["accuracy"] = ultra.assessments(data)
         data["duels"] = drawlive.compare(data, private)
         data.pop("flashes", None)
         n = regional.d["upcoming"]

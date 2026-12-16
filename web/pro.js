@@ -111,7 +111,7 @@ function labHero() {
         "</h2>" +
         tag(p ? status : "等待") +
         "</div>",
-      muted("ULTRA　4.0.0"),
+      muted("ULTRA　4.1.0"),
     ) +
     (p
       ? balls(p.numbers)
@@ -429,7 +429,7 @@ function labPage() {
     "</div>";
   if (labTab === 3) return intro + rollingDashboard();
   if (labTab === 2) return intro + maxSources() + diagnostics() + archivePanel();
-  if (labTab === 1) return intro + maxLive() + labHistory();
+  if (labTab === 1) return intro + accuracyPanel(d.accuracy?.live,true) + maxLive() + labHistory();
   if (!d.lab?.ready)
     return (
       intro +

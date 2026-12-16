@@ -53,3 +53,41 @@ def audit(tickets, held):
             t["hold"]="实收版本待复核"
         elif r and p.get("due") is not None and p["due"]!=r["amount"]:
             t["difference"]=r["amount"]-p["due"]
+
+
+def accuracy(records, held):
+    """One automatic six-number set per draw. Exclude disputed targets, never cherry-pick."""
+    from math import comb, sqrt
+    available = [r for r in records if r["id"] not in held]
+    n = len(available)
+    if not n:
+        return dict(size=0, omitted=len(records))
+    one = sum(r["n"] >= 1 for r in available)
+    prob = one/n
+    chance = 1-comb(43,6)/comb(49,6)
+    z = 1.959963984540054
+    denom = 1 + z*z/n
+    center = (prob+z*z/(2*n))/denom
+    radius = z*sqrt((prob*(1-prob)+z*z/(4*n))/n)/denom
+    pct = lambda p: round(100*p,2)
+    return dict(size=n, omitted=len(records)-n, first=available[0]["id"], last=available[-1]["id"],
+                one=one, rate=pct(prob), chance=pct(chance),
+                interval=[pct(max(0,center-radius)),pct(min(1,center+radius))],
+                three=sum(r["n"]>=3 for r in available),
+                hits=sum(r["n"] for r in available),
+                special=sum(bool(r["special"]) for r in available))
+
+
+def assessments(data):
+    held = set(data["integrity"]["held"])
+    raw = data.get("roll",{})
+    replay = {str(w):accuracy(raw["trials"][-int(w):],held) for w in raw.get("reports",{})}
+    # Re-score against the current archive. Never fill in missing pre-draw picks.
+    from model import score
+    live = []
+    for row in data["rows"]:
+        r = data["records"].get(row["id"],{})
+        nums = (r.get("pro") or {}).get("numbers")
+        if r.get("status")=="done" and nums and r.get("targetDay",r.get("actualDay"))==row["day"]:
+            live.append(dict(id=row["id"],**score(nums,row)))
+    return dict(replay=replay, live=accuracy(live[-300:],held))

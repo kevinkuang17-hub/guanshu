@@ -41,3 +41,20 @@ function reviewQueue(items){
     cap("待复核票据保留成本，暂停计入结算。版本一致但实收有差额的票据仍按实收统计。")+
     review.slice(0,10).map(x=>row('<span>'+safe(x.issue)+' · '+(x.hold?safe(x.hold):"实收减应得 "+money(x.difference,cc(x)))+'</span>',btn("查看票据","receipt:"+x.id,"link"))).join("")+'</section>';
 }
+
+function accuracyPanel(x,live){
+  if(!x || snapshot)return "";
+  const title='<h2>自动策略 · '+(live?"锁定实测":"逐期回测")+'</h2>';
+  if(!x.size)return card(title+cap("暂无可评分记录。只统计有结果的期次，排除已知来源冲突。"));
+  const pct=(n,total)=> (100*n/total).toFixed(2)+"%";
+  const bar=(label,val,cls)=>'<div class="accuracyLine '+cls+'"><span>'+label+'</span><div><i style="width:'+val+'%"></i></div><b>'+val.toFixed(2)+'%</b></div>';
+  const [lo,hi]=x.interval;
+  return '<section class="card panel accuracy">'+row(title,tag(x.size+" 期有效"))+
+    cap(x.first+" 至 "+x.last+" · 每期一组 6 个正码和 1 个特别号"+(x.omitted?" · 此卡排除 "+x.omitted+" 期来源冲突":""))+
+    '<h3>至少中 1 个正码　'+x.one+' / '+x.size+' 期</h3>'+
+    bar(live?"实测":"回测",x.rate,"")+bar("随机基准",x.chance,"baseline")+
+    '<p>95% 参考区间 '+lo.toFixed(2)+'% – '+hi.toFixed(2)+'%'+(lo<=x.chance&&hi>=x.chance?"，包含随机基准。":"。")+'</p>'+
+    ultraCells([["正码命中占比",pct(x.hits,x.size*6)],["至少中 3 个正码",pct(x.three,x.size)],["特别号命中率",pct(x.special,x.size)]])+
+    '<details><summary>指标怎么算？</summary><p>正码命中占比为 '+x.hits+' / '+(6*x.size)+' 个。至少中 3 个正码共 '+x.three+' 期，特别号命中 '+x.special+' 期。至少中 1 个正码不等于中奖或盈利。</p>'+
+    cap("公平独立开奖时，至少中 1 个正码的概率为 1 − C(43,6) / C(49,6)。区间按 Wilson 方法估计，仅描述历史波动；反复筛选策略和时段会影响解释。"+(live?"仅重算最近最多 300 期已完成的锁定自动预判。":"按当前设置回放历史。仅剔除冲突评分期，不修改历史训练序列。"))+'</details></section>';
+}

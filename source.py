@@ -51,7 +51,7 @@ def fetch(key):
 def read_url(url):
     req = Request(
         url,
-        headers={"User-Agent": "GuanShu-Private/4.0.0"},
+        headers={"User-Agent": "GuanShu-Private/4.1.0"},
     )
     with build_opener(FixedOrigin()).open(req, timeout=12) as resp:
         data = resp.read(2500001)
@@ -224,3 +224,17 @@ def parse(files, stamp):
     if nxt and (not adjacent(rows[-1], nxt) or nxt["id"] in found):
         raise ValueError("下一期与历史不连续")
     return rows, nxt
+
+
+def retry_after(headers, minimum=3600):
+    """Handle both forms of Retry-After. A malformed header must not stop the worker."""
+    from email.utils import parsedate_to_datetime
+    from math import ceil
+    value = str((headers or {}).get("Retry-After", "")).strip()
+    if re.fullmatch("[0-9]{1,9}", value):
+        return max(minimum, int(value))
+    try:
+        target = parsedate_to_datetime(value)
+        return max(minimum, ceil((target-now()).total_seconds()))
+    except (TypeError, ValueError, OverflowError):
+        return minimum

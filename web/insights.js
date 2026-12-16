@@ -1,4 +1,4 @@
-let rollingPeriod = 180,
+let rollingPeriod = 300,
   rateWindow = 30;
 const dualRow = (r) =>
   reg
@@ -397,6 +397,7 @@ function rollingDashboard() {
         " 次。",
     ) +
     "</div></section></div>" +
+    accuracyPanel(d.accuracy?.replay?.[rollingPeriod],false) +
     (selected
       ? '<div class="warn">本期已锁定。验证结果使用最新资料与当前设置，锁定号码保持原样。</div>'
       : "") +

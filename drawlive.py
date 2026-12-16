@@ -82,8 +82,7 @@ def poll(engine):
     except HTTPError as exc:
         state = "接口返回 HTTP " + str(exc.code)
         if exc.code in (401,403,429):
-            retry = (exc.headers or {}).get("Retry-After","")
-            delay = max(3600,int(retry) if retry.isdigit() else 0)
+            delay = source.retry_after(exc.headers)
     except (ValueError, KeyError, TypeError, IndexError):
         state = "格式或序列异常，已隔离"
     except OSError:
@@ -100,8 +99,7 @@ def poll(engine):
                 state = "已获取"
         except HTTPError as exc:
             if exc.code in (401,403,429):
-                retry = (exc.headers or {}).get("Retry-After","")
-                engine.next_annual = now.timestamp()+max(3600,int(retry) if retry.isdigit() else 0)
+                engine.next_annual = now.timestamp()+source.retry_after(exc.headers)
         except (OSError,ValueError,KeyError,TypeError,IndexError,AttributeError):
             pass
     with engine.mu:

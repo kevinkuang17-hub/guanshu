@@ -19,6 +19,13 @@ def atomic(path, raw):
         fd.flush()
         os.fsync(fd.fileno())
     os.replace(tmp, path)
+    # Persist the directory entry too, so the rename survives a host crash.
+    if hasattr(os, "O_DIRECTORY"):
+        directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
 
 
 def iso(t):
@@ -370,12 +377,7 @@ class Engine:
                 if isinstance(exc, HTTPError):
                     msg = "来源返回 HTTP " + str(exc.code)
                     if exc.code in (403, 429, 401):
-                        self.wait = max(
-                            3600,
-                            int(exc.headers.get("Retry-After", "0"))
-                            if exc.headers.get("Retry-After", "").isdigit()
-                            else 3600,
-                        )
+                        self.wait = source.retry_after(exc.headers)
                 self.failures += 1
                 with self.mu:
                     self.d["error"] = msg

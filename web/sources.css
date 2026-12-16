@@ -200,3 +200,11 @@
   .ultraCells strong{font-size:15px}
   .ultraScore{display:flex;flex-direction:column;gap:3px;line-height:1.5}
 }
+.accuracy{margin:16px 0}
+.accuracy>.row{flex-wrap:wrap;gap:8px}
+.accuracyLine{display:grid;grid-template-columns:5em 1fr 4.6em;gap:10px;align-items:center;margin:12px 0;font-size:14px}
+.accuracyLine div{background:#e9f0ef;border-radius:6px;overflow:hidden}
+.accuracyLine i{display:block;background:#087762;height:10px;border-radius:6px}
+.accuracyLine.baseline i{background:#708599}
+.accuracyLine b{text-align:right;font-variant-numeric:tabular-nums}
+.accuracy summary{cursor:pointer;color:#086556}
